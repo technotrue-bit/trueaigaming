@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, openSync, readSync, closeSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isBlobThumbnailUrl } from '../src/shared/submission-rules.mjs';
+import { CARD_SIZES, gtagHtml } from './perf.mjs';
 
 export const ORIGIN = 'https://trueaigaming.com';
 export const SITE_NAME = 'TrueAIGaming';
@@ -26,6 +27,7 @@ export const PAGES_DIR = join(ROOT, 'games');
  * @property {string} playUrl
  * @property {string} thumbnail
  * @property {string} [thumbnailWebp] Smaller WebP copy of a local PNG thumbnail, when public/ has one next to it.
+ * @property {string} [thumbnailSrcset] srcset of the smaller WebP copies for the home cards (set by vite.config.ts after they are generated).
  * @property {{ width: number, height: number }} thumbSize
  * @property {string} status
  * @property {string} [repo]
@@ -133,10 +135,13 @@ function webpSibling(path) {
  * The thumbnail <img>, wrapped in a <picture> with a WebP source when there is one. Browsers without WebP, and
  * social cards, still get the PNG. Same markup as thumbImg() in src/home.ts.
  * @param {Game} g @param {string} imgAttrs everything on the <img> after src
+ * @param {{ cards?: boolean }} [opts] cards: use the smaller copies (home grid)
  */
-export function thumbHtml(g, imgAttrs) {
+export function thumbHtml(g, imgAttrs, { cards = false } = {}) {
   const img = `<img src="${esc(g.thumbnail)}" ${imgAttrs} />`;
-  return g.thumbnailWebp ? `<picture><source type="image/webp" srcset="${esc(g.thumbnailWebp)}" />${img}</picture>` : img;
+  if (!g.thumbnailWebp) return img;
+  const srcset = cards && g.thumbnailSrcset ? ` srcset="${esc(g.thumbnailSrcset)}" sizes="${esc(CARD_SIZES)}"` : ` srcset="${esc(g.thumbnailWebp)}"`;
+  return `<picture><source type="image/webp"${srcset} />${img}</picture>`;
 }
 
 /** @param {string} [file] games.json to read. Defaults to public/games.json. @returns {Game[]} */
@@ -281,17 +286,13 @@ const ORGANIZATION = {
   sameAs: ['https://x.com/ItsMeTrueG'],
 };
 
-/** GA4 (TrueAIGaming, G-CK2EZQ8PQE). Same snippet as the <head> of index.html and play.html. */
-export const GTAG_HTML = `<!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-CK2EZQ8PQE"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-CK2EZQ8PQE');
-    </script>`;
+/** GA4 (TrueAIGaming, G-CK2EZQ8PQE), loaded late. Same snippet as the <head> of index.html (play.html waits for the game). */
+export const GTAG_HTML = gtagHtml();
 
 // ---------- Home page ----------
+
+/** Loading hints for a home card's image: the first card is the LCP image, the second is likely visible too, the rest wait. @param {number} index */
+export const cardImgPriority = (index) => (index === 0 ? 'loading="eager" fetchpriority="high"' : index === 1 ? 'loading="eager"' : 'loading="lazy"');
 
 /** Where Play goes: /play.html for hosted games, the game's own site in a new tab for external ones. @param {Game} g */
 const playAttrs = (g) => (g.external ? `href="${esc(g.playUrl)}" target="_blank" rel="noopener noreferrer"` : `href="${esc(playPath(g))}"`);
@@ -314,7 +315,7 @@ export function cardHtml(g, index) {
   const how = g.howItWasMade ? `<div class="card-how" id="how-${id}" hidden><p>${esc(g.howItWasMade)}</p></div>` : '';
   return `<li class="card" data-game="${id}">
           <a class="card-cover" ${playAttrs(g)} aria-label="${coverLabel(g)}">
-            ${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="1280" height="720" decoding="async" loading="${index < 2 ? 'eager' : 'lazy'}"`)}<span class="${statusClass(g.status)}">${esc(g.status)}</span>
+            ${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="1280" height="720" decoding="async" ${cardImgPriority(index)}`, { cards: true })}<span class="${statusClass(g.status)}">${esc(g.status)}</span>
           </a>
           <div class="card-body">
             <div class="card-head">

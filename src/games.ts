@@ -9,6 +9,8 @@ export interface Game {
   thumbnail: string;
   /** Smaller WebP copy of a local thumbnail, set at build time when one exists. */
   thumbnailWebp?: string;
+  /** srcset of the smaller WebP copies, set at build time (scripts/perf.mjs). */
+  thumbnailSrcset?: string;
   status: string;
   repo?: string;
   /** Submitted game hosted elsewhere: Play goes to playUrl in a new tab, never /play.html. */
@@ -75,6 +77,11 @@ function safeThumbnail(value: unknown): string | null {
   return safeLocalPath(value);
 }
 
+/** A srcset of same-origin /thumbs/ paths only: `/thumbs/a-480.webp 480w, /thumbs/a.webp 1280w`. */
+function safeSrcset(value: unknown): string | undefined {
+  return typeof value === 'string' && /^\/thumbs\/[\w./-]+ \d{2,4}w(, \/thumbs\/[\w./-]+ \d{2,4}w)*$/.test(value) ? value : undefined;
+}
+
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '';
 }
@@ -92,6 +99,7 @@ function parseGame(raw: unknown): Game | null {
     playUrl,
     thumbnail,
     thumbnailWebp: safeLocalPath(r.thumbnailWebp) ?? undefined,
+    thumbnailSrcset: safeSrcset(r.thumbnailSrcset),
     status: isNonEmptyString(r.status) ? r.status.toLowerCase() : 'live',
     repo: safeHttpsUrl(r.repo) ?? undefined,
     external: r.external === true ? true : undefined,

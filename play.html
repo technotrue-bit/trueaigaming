@@ -11,14 +11,7 @@
         history.replaceState(null, '', location.pathname + location.search);
       }
     </script>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-CK2EZQ8PQE"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-CK2EZQ8PQE');
-    </script>
+    <!--__GTAG__-->
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#000000" />
     <title>Play: TrueAIGaming</title>
@@ -34,6 +27,36 @@
     <main id="stage" class="stage">
       <h1 id="title" class="visually-hidden">Loading&hellip;</h1>
       <div id="frame-wrap" class="frame-wrap"></div>
+      <script>
+        // Start the game's frame now, not after play.ts and games.json have loaded: the id -> address map is baked in at
+        // build time (vite.config.ts). play.ts adopts this frame; messages the game sends before play.ts is listening are
+        // kept in window.__tagEarly and replayed.
+        (function () {
+          var map = /*__GAME_MAP__*/{};
+          var params = new URLSearchParams(location.search);
+          var id = params.get('id');
+          var g = id && Object.prototype.hasOwnProperty.call(map, id) ? map[id] : null;
+          if (!g) return;
+          var src = g.u.split('#')[0];
+          if (g.d && params.get('daily') === '1') {
+            var u = new URL(src);
+            u.searchParams.set('daily', '1');
+            src = u.href;
+          }
+          var move = window.__tagMove;
+          if (g.m && typeof move === 'string' && /^#move=[A-Za-z0-9_-]+$/.test(move)) src += move;
+          window.__tagEarly = [];
+          window.addEventListener('message', function (e) { if (window.__tagEarly) window.__tagEarly.push(e); });
+          var f = document.createElement('iframe');
+          f.className = 'game-frame';
+          f.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-write; accelerometer; gyroscope; screen-wake-lock; web-share; xr-spatial-tracking');
+          f.setAttribute('allowfullscreen', '');
+          f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+          f.src = src;
+          document.getElementById('frame-wrap').appendChild(f);
+          window.__tagEarlyFrame = f;
+        })();
+      </script>
       <nav id="hud" class="hud" aria-label="Game controls">
         <a class="hud-btn" href="/" aria-label="Back to TrueAIGaming">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
