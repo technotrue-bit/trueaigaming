@@ -18,7 +18,15 @@ async function combinedGames(): Promise<Game[]> {
   // Smaller thumbnail copies for the home cards (generated here, gitignored), then the srcset that lists them.
   await ensureThumbVariants(games);
   for (const g of games) g.thumbnailSrcset = thumbSrcset(g);
-  const published = await loadPublishedGames({ env: process.env, existingIds: games.map((g) => g.id) });
+  let published: Game[] = [];
+  try {
+    published = await loadPublishedGames({ env: process.env, existingIds: games.map((g) => g.id) });
+  } catch (err) {
+    // Production must still fail the build rather than silently drop community games.
+    // A preview can go up without them when Supabase is briefly unreachable, so the speed work can be tested.
+    if (process.env.VERCEL_ENV === 'production') throw err;
+    console.warn('Published submissions skipped for this preview build:', err);
+  }
   return [...games, ...published];
 }
 
