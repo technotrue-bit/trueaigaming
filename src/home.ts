@@ -3,6 +3,9 @@ import { trackEvent } from './analytics';
 import { attachFeedback } from './feedback';
 import { el, loadGames, statusClass, type Game } from './games';
 
+/** Same as CARD_SIZES in scripts/perf.mjs. */
+const CARD_SIZES = '(min-width: 800px) 400px, calc(100vw - 2rem)';
+
 const grid = document.getElementById('grid') as HTMLUListElement;
 const count = document.getElementById('count') as HTMLParagraphElement;
 
@@ -17,8 +20,13 @@ function thumbImg(game: Game, index: number): HTMLElement {
     height: '720',
     decoding: 'async',
     loading: index < 2 ? 'eager' : 'lazy',
+    ...(index === 0 ? { fetchpriority: 'high' } : {}),
   });
-  return game.thumbnailWebp ? el('picture', {}, el('source', { type: 'image/webp', srcset: game.thumbnailWebp }), img) : img;
+  if (!game.thumbnailWebp) return img;
+  const source = game.thumbnailSrcset
+    ? el('source', { type: 'image/webp', srcset: game.thumbnailSrcset, sizes: CARD_SIZES })
+    : el('source', { type: 'image/webp', srcset: game.thumbnailWebp });
+  return el('picture', {}, source, img);
 }
 
 function card(game: Game, index: number): HTMLLIElement {
@@ -95,14 +103,45 @@ grid.addEventListener('click', (event) => {
   trackEvent('game_card_clicked', { game_id: card.dataset.game!, position: [...grid.children].indexOf(card) });
 });
 
+/**
+ * The grid is prerendered from the same list at build time. Replace it only when the list the browser gets is not the
+ * one that was prerendered; swapping identical cards would reload the images and shift the layout for nothing.
+ */
+function prerenderedMatches(games: Game[]): boolean {
+  const ids = [...grid.querySelectorAll<HTMLLIElement>('li.card[data-game]')].map((li) => li.dataset.game);
+  return ids.length === games.length && ids.every((id, i) => id === games[i].id);
+}
+
 try {
   const games = await loadGames();
-  grid.replaceChildren(...games.map(card), comingSoonCard());
+  if (!prerenderedMatches(games)) {
+    grid.replaceChildren(...games.map(card), comingSoonCard());
+    if (games.length === 0) grid.append(el('li', { class: 'empty' }, 'No games yet. Check back soon!'));
+  }
   count.textContent = `${games.length} ${games.length === 1 ? 'game' : 'games'} ready to play`;
-  if (games.length === 0) grid.append(el('li', { class: 'empty' }, 'No games yet. Check back soon!'));
 } catch (err) {
   console.error(err);
   grid.replaceChildren(el('li', { class: 'empty' }, 'Could not load the game list. Please refresh.'));
 } finally {
   grid.removeAttribute('aria-busy');
 }
+
+// Warm the connection to a game's address when a finger or pointer lands on its card, so the play page's frame starts a
+// little sooner. Each address is hinted once.
+const warmed = new Set<string>();
+function warmGame(event: Event): void {
+  const link = (event.target as Element).closest?.<HTMLAnchorElement>('li.card[data-game] a[href^="/play.html"]');
+  const id = link?.closest<HTMLLIElement>('li.card')?.dataset.game;
+  if (!id || warmed.has(id)) return;
+  warmed.add(id);
+  void loadGames().then((games) => {
+    const game = games.find((g) => g.id === id);
+    if (!game || game.external) return;
+    const hint = document.createElement('link');
+    hint.rel = 'preconnect';
+    hint.href = new URL(game.playUrl).origin;
+    document.head.append(hint);
+  });
+}
+grid.addEventListener('pointerdown', warmGame, { passive: true });
+grid.addEventListener('mouseover', warmGame, { passive: true });

@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { countText, gridHtml, homeJsonLd, llmsFullTxt, llmsTxt, loadGames, sitemapXml, writeGamePages, type Game } from './scripts/seo.mjs';
 import { loadPublishedGames } from './scripts/published-games.mjs';
+import { ensureThumbVariants, gtagHtml, thumbSrcset } from './scripts/perf.mjs';
 
 const GAMES_JSON = resolve(import.meta.dirname, 'public/games.json');
 const DIST_GAMES_JSON = resolve(import.meta.dirname, 'dist/games.json');
@@ -14,7 +15,18 @@ const DIST_GAMES_JSON = resolve(import.meta.dirname, 'dist/games.json');
  */
 async function combinedGames(): Promise<Game[]> {
   const games = loadGames();
-  const published = await loadPublishedGames({ env: process.env, existingIds: games.map((g) => g.id) });
+  // Smaller thumbnail copies for the home cards (generated here, gitignored), then the srcset that lists them.
+  await ensureThumbVariants(games);
+  for (const g of games) g.thumbnailSrcset = thumbSrcset(g);
+  let published: Game[] = [];
+  try {
+    published = await loadPublishedGames({ env: process.env, existingIds: games.map((g) => g.id) });
+  } catch (err) {
+    // Production must still fail the build rather than silently drop community games.
+    // A preview can go up without them when Supabase is briefly unreachable, so the speed work can be tested.
+    if (process.env.VERCEL_ENV === 'production') throw err;
+    console.warn('Published submissions skipped for this preview build:', err);
+  }
   return [...games, ...published];
 }
 
@@ -85,10 +97,56 @@ function seo(initial: Game[]): Plugin {
   };
 }
 
+/** Origins of the hosted games (not external, not blob), for connection hints. */
+function gameOrigins(games: Game[]): string[] {
+  return [...new Set(games.filter((g) => !g.external).map((g) => new URL(g.playUrl).origin))];
+}
+
+/**
+ * Speed work on the HTML that the games list drives:
+ *  - home page: dns-prefetch for each game's origin (a tap on Play then skips the lookup);
+ *  - play.html: a baked-in map of id -> game address, so the page can start the game's frame before play.ts and
+ *    games.json have loaded (see the inline script in play.html), and the deferred Google tag that waits for the game;
+ *  - CSS under 24 KB is inlined into the home, play and game pages, which removes the render-blocking stylesheet request.
+ */
+function speed(initial: Game[]): Plugin {
+  const games = initial;
+  return {
+    name: 'trueaigaming-speed',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        let out = html.replace('<!--__GTAG__-->', () => gtagHtml({ waitForGame: ctx.path === '/play.html' }));
+        if (ctx.path === '/index.html') {
+          const hints = gameOrigins(games).map((o) => `<link rel="dns-prefetch" href="${o}" />`).join('\n    ');
+          out = out.replace('</head>', () => `  ${hints}\n  </head>`);
+        }
+        if (ctx.path === '/play.html') {
+          const map: Record<string, { u: string; d?: 1; m?: 1 }> = {};
+          for (const g of games) {
+            if (g.external) continue;
+            map[g.id] = { u: g.playUrl, ...(g.daily ? { d: 1 as const } : {}), ...(g.moveCode ? { m: 1 as const } : {}) };
+          }
+          const json = JSON.stringify(map).replace(/</g, '\\u003c');
+          out = out.replace('/*__GAME_MAP__*/{}', () => json);
+        }
+        if (ctx.bundle && /^\/(index|play)\.html$|^\/games\//.test(ctx.path)) {
+          out = out.replace(/<link rel="stylesheet"[^>]*href="([^"]+\.css)"[^>]*>/g, (tag, href: string) => {
+            const asset = ctx.bundle![href.replace(/^\//, '')];
+            if (!asset || asset.type !== 'asset' || typeof asset.source !== 'string' || asset.source.length > 24_000) return tag;
+            return `<style>${asset.source}</style>`;
+          });
+        }
+        return out;
+      },
+    },
+  };
+}
+
 export default defineConfig(async () => {
   const games = await combinedGames();
   return {
-    plugins: [seo(games)],
+    plugins: [seo(games), speed(games)],
     build: {
       rollupOptions: {
         input: {

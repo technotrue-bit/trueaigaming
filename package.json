@@ -10,12 +10,13 @@
     "dev": "vite",
     "build": "tsc && tsc -p api && vite build",
     "preview": "vite preview",
-    "test": "node --test scripts/cloud-sync.test.mjs scripts/device-copy.test.mjs scripts/kofi.test.mjs scripts/site-copy.test.mjs scripts/cards.test.mjs scripts/submission-rules.test.mjs server/*.test.mjs scripts/published-games.test.mjs scripts/llms.test.mjs scripts/seasonal-card.test.mjs",
+    "test": "node --test scripts/cloud-sync.test.mjs scripts/device-copy.test.mjs scripts/kofi.test.mjs scripts/site-copy.test.mjs scripts/cards.test.mjs scripts/submission-rules.test.mjs server/*.test.mjs scripts/published-games.test.mjs scripts/llms.test.mjs scripts/seasonal-card.test.mjs scripts/perf.test.mjs",
     "thumb": "node scripts/thumb.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
     "playwright": "1.62.1",
+    "sharp": "^0.35.6",
     "typescript": "^7.0.2",
     "vite": "^8.3.4"
   },

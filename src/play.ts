@@ -213,6 +213,38 @@ function showMessage(heading: string, message: string): void {
   frameWrap.replaceChildren(el('div', { class: 'stage-msg' }, title, el('p', {}, message), el('a', { class: 'btn btn-primary', href: '/' }, 'Back to the arcade')));
 }
 
+/* ---------- Game ready timing ----------
+   Each game tells this page when its first screen can be used ("tag:game-ready"). That becomes one analytics event, so
+   real start times show up per game and per device. ms is the game's own time from its page start; total_ms is from
+   this page's start (the number a player feels). warm is true when the game's code came from the cache. */
+function watchGameReady(game: Game, frame: HTMLIFrameElement): void {
+  const origin = new URL(game.playUrl).origin;
+  let sent = false;
+  window.addEventListener('message', (event: MessageEvent) => {
+    if (sent || event.source !== frame.contentWindow || event.origin !== origin) return;
+    const msg = event.data as { type?: unknown; game?: unknown; ms?: unknown; warm?: unknown } | null;
+    if (!msg || msg.type !== 'tag:game-ready' || msg.game !== game.id) return;
+    sent = true;
+    const ms = typeof msg.ms === 'number' && Number.isFinite(msg.ms) && msg.ms >= 0 ? Math.min(60000, Math.round(msg.ms / 10) * 10) : -1;
+    trackEvent('game_ready', {
+      game_id: game.id,
+      ms,
+      total_ms: Math.min(60000, Math.round(performance.now() / 10) * 10),
+      warm: msg.warm === true,
+      device: matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop',
+    });
+    // The game has its line to itself until now; the Google tag can load.
+    (window as { __tagLoadGtag?: () => void }).__tagLoadGtag?.();
+  });
+}
+
+/** Messages that arrived from the early frame before this module was listening are handed to the listeners now. */
+function replayEarlyMessages(): void {
+  const early = (window as { __tagEarly?: MessageEvent[] }).__tagEarly;
+  (window as { __tagEarly?: MessageEvent[] }).__tagEarly = undefined;
+  for (const e of early ?? []) window.dispatchEvent(new MessageEvent('message', { data: e.data, origin: e.origin, source: e.source }));
+}
+
 const params = new URLSearchParams(location.search);
 const id = params.get('id');
 
@@ -243,17 +275,26 @@ try {
     // the frame's #fragment, which is never sent to a server.
     const move = (window as { __tagMove?: unknown }).__tagMove;
     const moveHash = game.moveCode && typeof move === 'string' && /^#move=[A-Za-z0-9_-]+$/.test(move) ? move : '';
-    const frame = el('iframe', {
-      class: 'game-frame',
-      src: frameSrc(game) + moveHash,
-      title: game.name,
-      allow: 'fullscreen; autoplay; gamepad; clipboard-write; accelerometer; gyroscope; screen-wake-lock; web-share; xr-spatial-tracking',
-      allowfullscreen: '',
-      referrerpolicy: 'strict-origin-when-cross-origin',
-    });
+    // play.html starts the frame itself, before this module and games.json load. Reuse it when it is the right game;
+    // re-adding it would reload the game.
+    const early = (window as { __tagEarlyFrame?: HTMLIFrameElement }).__tagEarlyFrame;
+    const wanted = frameSrc(game) + moveHash;
+    const frame =
+      early && early.isConnected && early.src === new URL(wanted, location.href).href
+        ? early
+        : el('iframe', {
+            class: 'game-frame',
+            src: wanted,
+            allow: 'fullscreen; autoplay; gamepad; clipboard-write; accelerometer; gyroscope; screen-wake-lock; web-share; xr-spatial-tracking',
+            allowfullscreen: '',
+            referrerpolicy: 'strict-origin-when-cross-origin',
+          });
+    frame.title = game.name;
     // Listen before the game loads, so its first message is heard.
     startCloudSaves(game, frame);
-    frameWrap.replaceChildren(frame);
+    watchGameReady(game, frame);
+    if (frame !== early) frameWrap.replaceChildren(frame);
+    replayEarlyMessages();
     measure();
     startSession(game);
   }
