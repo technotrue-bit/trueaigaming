@@ -115,9 +115,81 @@ async function fetchApprovedRows({ url, serviceKey }) {
  * @param {unknown} reply
  * @returns {unknown[]}
  */
+/**
+ * The text of a Supabase (or fetch) error, including a cause when one is present, so a build log
+ * can show why "fetch failed" (DNS, TLS, a reset connection) instead of only that phrase.
+ * @param {unknown} error
+ */
+export function formatSubmissionError(error) {
+  if (error == null) return 'unknown error';
+  if (typeof error !== 'object') return String(error);
+  const parts = [];
+  const seen = new Set();
+  const add = (value) => {
+    if (value == null || value === '') return;
+    const text = String(value);
+    if (seen.has(text)) return;
+    seen.add(text);
+    parts.push(text);
+  };
+  const obj = /** @type {{ message?: unknown, code?: unknown, details?: unknown, hint?: unknown, cause?: unknown }} */ (error);
+  add(obj.message);
+  add(obj.code);
+  add(obj.details);
+  add(obj.hint);
+  let cause = obj.cause;
+  for (let depth = 0; cause && depth < 4; depth++) {
+    if (typeof cause !== 'object') {
+      add(cause);
+      break;
+    }
+    const c = /** @type {{ message?: unknown, code?: unknown, cause?: unknown }} */ (cause);
+    add(c.message);
+    add(c.code);
+    cause = c.cause;
+  }
+  return parts.length ? parts.join(': ') : String(error);
+}
+
+/** Network failures that are worth retrying. A permission or validation error is not retried. */
+export function isTransientFetchError(error) {
+  return /fetch failed|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|UND_ERR|socket|network/i.test(formatSubmissionError(error));
+}
+
+const retryPause = (/** @type {number} */ attempt) => new Promise((resolve) => setTimeout(resolve, 800 * 2 ** (attempt - 1)));
+
+/**
+ * Calls fetchRows up to four times when the failure looks like a brief network problem.
+ * Permission errors and other application errors fail on the first reply.
+ * @param {() => Promise<unknown>} run
+ * @param {{ wait?: (attempt: number) => Promise<unknown> }} [options]
+ */
+export async function fetchRowsWithRetry(run, { wait = retryPause } = {}) {
+  const attempts = 4;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const reply = await run();
+      const error = reply && typeof reply === 'object' ? /** @type {{ error?: unknown }} */ (reply).error : null;
+      if (error && isTransientFetchError(error) && attempt < attempts) {
+        await wait(attempt);
+        continue;
+      }
+      return reply;
+    } catch (err) {
+      if (isTransientFetchError(err) && attempt < attempts) {
+        await wait(attempt);
+        continue;
+      }
+      throw err;
+    }
+  }
+  // Unreachable: the loop always returns or throws, but TypeScript in the editor is happier this way.
+  throw new Error('Could not load approved submissions: retries exhausted');
+}
+
 function rowsFromReply(reply) {
   const { data, error, count } = /** @type {{ data?: unknown, error?: { message?: unknown } | null, count?: unknown }} */ (reply ?? {});
-  if (error) throw new Error(`Could not load approved submissions: ${String(error.message)}`);
+  if (error) throw new Error(`Could not load approved submissions: ${formatSubmissionError(error)}`);
   if (data === null) throw new Error('Could not load approved submissions: the reply had no data');
   if (!Array.isArray(data)) throw new Error('Published submissions must be an array of rows');
   if (typeof count !== 'number') throw new Error('Could not load approved submissions: the reply had no row count');
@@ -136,10 +208,11 @@ function rowsFromReply(reply) {
  *   env: Record<string, string | undefined>,
  *   fetchRows?: (config: SupabaseConfig) => Promise<unknown>,
  *   existingIds?: Iterable<string>,
+ *   retryWait?: (attempt: number) => Promise<unknown>,
  * }} options
  * @returns {Promise<ExternalGame[]>}
  */
-export async function loadPublishedGames({ env, fetchRows = fetchApprovedRows, existingIds = [] }) {
+export async function loadPublishedGames({ env, fetchRows = fetchApprovedRows, existingIds = [], retryWait = retryPause }) {
   if (env.SUBMISSIONS_ENABLED !== 'true') return [];
 
   /** @type {unknown} */
@@ -151,7 +224,7 @@ export async function loadPublishedGames({ env, fetchRows = fetchApprovedRows, e
     const url = env.SUPABASE_URL;
     const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
     if (!url || !serviceKey) throw new Error(MISSING_SUPABASE);
-    rows = rowsFromReply(await fetchRows({ url, serviceKey }));
+    rows = rowsFromReply(await fetchRowsWithRetry(() => fetchRows({ url, serviceKey }), { wait: retryWait }));
   }
   if (!Array.isArray(rows)) throw new Error('Published submissions must be an array of rows');
 

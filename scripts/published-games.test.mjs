@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { loadPublishedGames, submissionToGame } from './published-games.mjs';
+import { fetchRowsWithRetry, formatSubmissionError, isTransientFetchError, loadPublishedGames, submissionToGame } from './published-games.mjs';
 
 const FIXTURE = fileURLToPath(new URL('./fixtures/published-games.json', import.meta.url));
 const PLACEHOLDER = '/thumbs/placeholder.png';
@@ -216,6 +216,66 @@ test('a reply with an error throws with the error message only', async () => {
     }),
     { message: 'Could not load approved submissions: permission denied' },
   );
+});
+
+test('a fetch error includes its cause in the thrown message', async () => {
+  const error = { message: 'TypeError: fetch failed', cause: { message: 'getaddrinfo ENOTFOUND project.supabase.co', code: 'ENOTFOUND' } };
+  await assert.rejects(
+    loadPublishedGames({
+      env: enabled,
+      fetchRows: async () => ({ data: null, error, count: null }),
+      existingIds: [],
+      retryWait: async () => {},
+    }),
+    { message: 'Could not load approved submissions: TypeError: fetch failed: getaddrinfo ENOTFOUND project.supabase.co: ENOTFOUND' },
+  );
+});
+
+test('a brief fetch failure is retried, then the rows are used', async () => {
+  let calls = 0;
+  const fetchRows = async () => {
+    calls += 1;
+    if (calls < 3) return { data: null, error: { message: 'TypeError: fetch failed' }, count: null };
+    return { data: [row], error: null, count: 1 };
+  };
+  const games = await loadPublishedGames({ env: enabled, fetchRows, existingIds: [], retryWait: async () => {} });
+  assert.equal(calls, 3);
+  assert.equal(games[0].id, 'pie-flick');
+});
+
+test('a permission error is not retried', async () => {
+  let calls = 0;
+  const fetchRows = async () => {
+    calls += 1;
+    return { data: null, error: { message: 'permission denied' }, count: null };
+  };
+  await assert.rejects(
+    loadPublishedGames({ env: enabled, fetchRows, existingIds: [], retryWait: async () => {} }),
+    { message: 'Could not load approved submissions: permission denied' },
+  );
+  assert.equal(calls, 1);
+});
+
+test('formatSubmissionError and isTransientFetchError cover a bare TypeError', () => {
+  assert.equal(formatSubmissionError({ message: 'permission denied' }), 'permission denied');
+  assert.equal(isTransientFetchError({ message: 'TypeError: fetch failed' }), true);
+  assert.equal(isTransientFetchError({ message: 'permission denied' }), false);
+  assert.equal(isTransientFetchError(new TypeError('fetch failed')), true);
+});
+
+test('fetchRowsWithRetry rethrows a non-transient thrown error on the first attempt', async () => {
+  let calls = 0;
+  await assert.rejects(
+    fetchRowsWithRetry(
+      async () => {
+        calls += 1;
+        throw new Error('boom');
+      },
+      { wait: async () => {} },
+    ),
+    { message: 'boom' },
+  );
+  assert.equal(calls, 1);
 });
 
 // ---------- Row mapping ----------
