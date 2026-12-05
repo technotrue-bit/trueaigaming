@@ -1,4 +1,5 @@
 import '../style.css';
+import { bootPage } from '../shared/page-boot.mjs';
 import { slugFromName, validateSubmission, type SubmissionFields } from '../shared/submission-rules.mjs';
 import { ApiError, apiFetch } from './api';
 import { SUBMISSIONS_ENABLED, supabase } from './client';
@@ -268,16 +269,20 @@ if (!SUBMISSIONS_ENABLED) {
   pageHead.hidden = false;
   showNotice(CLOSED);
 } else {
-  // Try again is registered first. The no-post guard below uses ?. so it cannot throw when the form is missing.
-  retry.addEventListener('click', () => void route());
-  // The form never posts natively, so a failed wire() cannot lose typed values to a native post.
-  submitForm?.addEventListener('submit', (event) => event.preventDefault());
-  try {
-    wire();
-    pageHead.hidden = false;
-    void route();
-  } catch {
-    // A missing element in the markup lands here. The fixed text and Try again show, and route() does not run.
-    showNotice(FALLBACK, true);
-  }
+  bootPage({
+    bind: [
+      () => retry.addEventListener('click', () => void route()),
+      // The form never posts natively, so a failed setup cannot lose typed values to a native post.
+      () => submitForm?.addEventListener('submit', (event) => event.preventDefault()),
+    ],
+    setup() {
+      wire();
+      pageHead.hidden = false;
+    },
+    start: route,
+    onError() {
+      // A missing element in the markup lands here. The fixed text and Try again show.
+      showNotice(FALLBACK, true);
+    },
+  });
 }

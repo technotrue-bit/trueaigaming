@@ -1,4 +1,5 @@
 import '../style.css';
+import { bootPage } from '../shared/page-boot.mjs';
 import { ApiError, apiFetch } from '../account/api';
 import { SUBMISSIONS_ENABLED } from '../account/client';
 import { isBlobThumbnailUrl, validateHttpsUrl } from '../shared/submission-rules.mjs';
@@ -254,16 +255,18 @@ function wire(): void {
 if (!SUBMISSIONS_ENABLED) {
   showNotice(CLOSED);
 } else {
-  // Registered at module scope, before wire(), so Try again works even when wire() throws on a missing element.
-  retry?.addEventListener('click', () => void load());
-  // Shown before wire() runs, so a wire() failure leaves the notice and Try again in view with the list around them.
-  if (pageHead) pageHead.hidden = false;
-  if (reviewBody) reviewBody.hidden = false;
-  try {
-    wire();
-    void load();
-  } catch {
-    // A missing element in the markup lands here. The fixed text and Try again show, and load() does not run.
-    showNotice(FALLBACK, true);
-  }
+  bootPage({
+    bind: [() => retry?.addEventListener('click', () => void load())],
+    setup() {
+      // Shown before wire() runs, so a wire() failure leaves the notice and Try again in view with the list around them.
+      if (pageHead) pageHead.hidden = false;
+      if (reviewBody) reviewBody.hidden = false;
+      wire();
+    },
+    start: load,
+    onError() {
+      // A missing element in the markup lands here. The fixed text and Try again show.
+      showNotice(FALLBACK, true);
+    },
+  });
 }

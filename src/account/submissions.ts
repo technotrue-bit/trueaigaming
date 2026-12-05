@@ -1,4 +1,5 @@
 import '../style.css';
+import { bootPage } from '../shared/page-boot.mjs';
 import { ApiError, apiFetch } from './api';
 import { SUBMISSIONS_ENABLED } from './client';
 
@@ -157,15 +158,17 @@ if (!SUBMISSIONS_ENABLED) {
   pageHead.hidden = false;
   showNotice(CLOSED);
 } else {
-  // Registered outside wire(), so Try again works even when wire() throws on a missing element.
-  retry?.addEventListener('click', () => void load());
-  try {
-    wire();
-    pageHead.hidden = false;
-    if (createdNote) createdNote.hidden = new URLSearchParams(location.search).get('created') !== '1';
-    void load();
-  } catch {
-    // wire() failed, so the list is not loaded here. Try again loads it.
-    showNotice(FALLBACK, true);
-  }
+  bootPage({
+    bind: [() => retry?.addEventListener('click', () => void load())],
+    setup() {
+      wire();
+      pageHead.hidden = false;
+      if (createdNote) createdNote.hidden = new URLSearchParams(location.search).get('created') !== '1';
+    },
+    start: load,
+    onError() {
+      // setup failed, so the list is not loaded here. Try again loads it.
+      showNotice(FALLBACK, true);
+    },
+  });
 }

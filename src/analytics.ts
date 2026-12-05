@@ -1,4 +1,5 @@
 import { inject, track } from '@vercel/analytics';
+import { bootPage } from './shared/page-boot.mjs';
 
 declare global {
   interface Window {
@@ -12,7 +13,14 @@ declare global {
  * /_vercel/insights/script.js and post to /_vercel/insights/*, both covered
  * by the CSP's 'self'. Cookieless. Custom events are only recorded on Pro.
  */
-inject();
+bootPage({
+  setup() {
+    inject();
+  },
+  onError() {
+    // Analytics must not blank Terms or Privacy.
+  },
+});
 
 /**
  * Sends a custom event to Vercel Web Analytics and to Google Analytics 4 (the gtag.js snippet in the page <head>).
