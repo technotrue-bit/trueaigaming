@@ -13,6 +13,7 @@ It's a static site: Vite + vanilla TypeScript, no third-party fonts or CDNs. The
 ```sh
 npm install
 npm run dev      # local dev server
+npm run check    # type-check + unit tests (also the GitHub Actions gate)
 npm run build    # type-check + production build to dist/
 npm run preview  # serve dist/ locally
 ```
