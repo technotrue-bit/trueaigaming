@@ -1,4 +1,5 @@
 import '../style.css';
+import { bootPage, showWhenClear } from '../shared/page-boot.mjs';
 import { checkSignupAge, validateDisplayName, validateHandle, validatePassword } from '../shared/submission-rules.mjs';
 import { ApiError, apiFetch } from './api';
 import { CaptchaError, CaptchaSlot } from './captcha';
@@ -355,7 +356,7 @@ function wire(): void {
       const { error } = await supabase.auth.signOut({ scope: 'local' });
       await route();
       // Same check as the password path: a route() error keeps its Try again button and is not overwritten.
-      if (notice.hidden) showNotice(error ? FALLBACK : 'Your account and games were deleted.');
+      showWhenClear(notice, () => showNotice(error ? FALLBACK : 'Your account and games were deleted.'));
     });
   });
 
@@ -394,7 +395,7 @@ function wire(): void {
       recovering = false;
       await route();
       // route() clears the notice on success. Show this line only when no route() error is showing.
-      if (notice.hidden) showNotice('Password updated.');
+      showWhenClear(notice, () => showNotice('Password updated.'));
     });
   });
 
@@ -407,13 +408,13 @@ if (!SUBMISSIONS_ENABLED) {
 } else {
   pageHead.hidden = false;
   showNotice(LOADING);
-  // Registered outside wire(), so Try again works even when wire() throws on a missing config.
-  retry.addEventListener('click', () => void route());
-  try {
-    wire();
-  } catch {
-    // The Supabase client throws on first use when its settings are missing. The fixed text and Try again show instead.
-    showNotice(FALLBACK, true);
-  }
-  void route();
+  bootPage({
+    bind: [() => retry.addEventListener('click', () => void route())],
+    setup: wire,
+    start: route,
+    onError() {
+      // The Supabase client throws on first use when its settings are missing. The fixed text and Try again show instead.
+      showNotice(FALLBACK, true);
+    },
+  });
 }

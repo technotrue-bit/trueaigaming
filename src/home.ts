@@ -2,14 +2,13 @@ import './account-pill';
 import { trackEvent } from './analytics';
 import { attachFeedback } from './feedback';
 import { el, loadGames, statusClass, type Game } from './games';
+import { bootPage } from './shared/page-boot.mjs';
 
 /** Same as CARD_SIZES in scripts/perf.mjs. */
 const CARD_SIZES = '(min-width: 800px) 400px, calc(100vw - 2rem)';
 
 const grid = document.getElementById('grid') as HTMLUListElement;
 const count = document.getElementById('count') as HTMLParagraphElement;
-
-attachFeedback(document.getElementById('feedback') as HTMLButtonElement);
 
 /** The thumbnail, with a WebP source when there is one. Same markup as thumbHtml() in scripts/seo.mjs. */
 function thumbImg(game: Game, index: number): HTMLElement {
@@ -86,22 +85,24 @@ function playersText(game: Game): string {
   return `${min}–${max} players`;
 }
 
-// Info button: show or hide the card's "How it was made" panel.
-grid.addEventListener('click', (event) => {
-  const button = (event.target as Element).closest<HTMLButtonElement>('.card-info');
-  if (!button) return;
-  const open = button.getAttribute('aria-expanded') !== 'true';
-  button.setAttribute('aria-expanded', String(open));
-  const panel = document.getElementById(button.getAttribute('aria-controls') ?? '');
-  if (panel) panel.hidden = !open;
-});
+function wireGrid(): void {
+  // Info button: show or hide the card's "How it was made" panel.
+  grid.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('.card-info');
+    if (!button) return;
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    const panel = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    if (panel) panel.hidden = !open;
+  });
 
-// game_card_clicked for any link on a game card, prerendered or client-rendered. position is the card's 0-based index.
-grid.addEventListener('click', (event) => {
-  const card = (event.target as Element).closest('a')?.closest<HTMLLIElement>('li.card[data-game]');
-  if (!card) return;
-  trackEvent('game_card_clicked', { game_id: card.dataset.game!, position: [...grid.children].indexOf(card) });
-});
+  // game_card_clicked for any link on a game card, prerendered or client-rendered. position is the card's 0-based index.
+  grid.addEventListener('click', (event) => {
+    const card = (event.target as Element).closest('a')?.closest<HTMLLIElement>('li.card[data-game]');
+    if (!card) return;
+    trackEvent('game_card_clicked', { game_id: card.dataset.game!, position: [...grid.children].indexOf(card) });
+  });
+}
 
 /**
  * The grid is prerendered from the same list at build time. Replace it only when the list the browser gets is not the
@@ -112,18 +113,17 @@ function prerenderedMatches(games: Game[]): boolean {
   return ids.length === games.length && ids.every((id, i) => id === games[i].id);
 }
 
-try {
-  const games = await loadGames();
-  if (!prerenderedMatches(games)) {
-    grid.replaceChildren(...games.map(card), comingSoonCard());
-    if (games.length === 0) grid.append(el('li', { class: 'empty' }, 'No games yet. Check back soon!'));
+async function fillGrid(): Promise<void> {
+  try {
+    const games = await loadGames();
+    if (!prerenderedMatches(games)) {
+      grid.replaceChildren(...games.map(card), comingSoonCard());
+      if (games.length === 0) grid.append(el('li', { class: 'empty' }, 'No games yet. Check back soon!'));
+    }
+    count.textContent = `${games.length} ${games.length === 1 ? 'game' : 'games'} ready to play`;
+  } finally {
+    grid.removeAttribute('aria-busy');
   }
-  count.textContent = `${games.length} ${games.length === 1 ? 'game' : 'games'} ready to play`;
-} catch (err) {
-  console.error(err);
-  grid.replaceChildren(el('li', { class: 'empty' }, 'Could not load the game list. Please refresh.'));
-} finally {
-  grid.removeAttribute('aria-busy');
 }
 
 // Warm the connection to a game's address when a finger or pointer lands on its card, so the play page's frame starts a
@@ -143,5 +143,18 @@ function warmGame(event: Event): void {
     document.head.append(hint);
   });
 }
-grid.addEventListener('pointerdown', warmGame, { passive: true });
-grid.addEventListener('mouseover', warmGame, { passive: true });
+
+bootPage({
+  bind: [
+    () => attachFeedback(document.getElementById('feedback') as HTMLButtonElement),
+    () => grid.addEventListener('pointerdown', warmGame, { passive: true }),
+    () => grid.addEventListener('mouseover', warmGame, { passive: true }),
+  ],
+  setup: wireGrid,
+  start: fillGrid,
+  onError(err) {
+    console.error(err);
+    grid.replaceChildren(el('li', { class: 'empty' }, 'Could not load the game list. Please refresh.'));
+    grid.removeAttribute('aria-busy');
+  },
+});

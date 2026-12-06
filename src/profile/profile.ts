@@ -1,6 +1,7 @@
 import '../style.css';
 import { el } from '../games';
 import { SUBMISSIONS_ENABLED, supabase } from '../account/client';
+import { bootPage } from '../shared/page-boot.mjs';
 import { validateHandle } from '../shared/submission-rules.mjs';
 
 const CLOSED = 'Submissions are not open yet';
@@ -125,13 +126,17 @@ async function load(): Promise<void> {
   }
 }
 
-// The flag is checked first. When it is off, the only thing shown is the notice. The retry listener is registered in each
-// branch, before anything else in that branch that can throw.
-if (!SUBMISSIONS_ENABLED) {
-  retry?.addEventListener('click', () => void load());
-  setNotice(CLOSED);
-} else {
-  retry?.addEventListener('click', () => void load());
-  if (pageHead) pageHead.hidden = false;
-  void load();
-}
+bootPage({
+  bind: [() => retry?.addEventListener('click', () => void load())],
+  setup() {
+    if (!SUBMISSIONS_ENABLED) {
+      setNotice(CLOSED);
+      return;
+    }
+    if (pageHead) pageHead.hidden = false;
+  },
+  start: load,
+  onError() {
+    setNotice(FALLBACK, true);
+  },
+});

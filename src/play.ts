@@ -2,6 +2,7 @@ import { trackEvent, trackShares } from './analytics';
 import { attachFeedback } from './feedback';
 import { startCloudSaves } from './cloud-saves';
 import { el, loadGames, type Game } from './games';
+import { bootPage } from './shared/page-boot.mjs';
 
 /** Safari (incl. older iPadOS) only ships the prefixed Fullscreen API. */
 interface WebkitDocument extends Document {
@@ -183,9 +184,6 @@ document.addEventListener('pointermove', wake, { passive: true });
 document.addEventListener('pointerdown', wake, { passive: true });
 wake();
 
-/* ---------- Feedback (dialog lives inside the stage so it still shows in full screen) ---------- */
-attachFeedback(document.getElementById('feedback') as HTMLButtonElement, { mount: stage, currentGame: () => currentGame?.id });
-
 /* ---------- Analytics: play_clicked, game_session_ended, share_clicked ---------- */
 let playStart = 0;
 
@@ -203,8 +201,6 @@ window.addEventListener('pagehide', () => {
 window.addEventListener('pageshow', (event) => {
   if (event.persisted && currentGame) playStart = performance.now();
 });
-
-trackShares(() => currentGame?.id);
 
 /* ---------- Load the game ---------- */
 function showMessage(heading: string, message: string): void {
@@ -257,7 +253,7 @@ function frameSrc(game: Game): string {
   return url.href;
 }
 
-try {
+async function loadGame(): Promise<void> {
   const game = (await loadGames()).find((g) => g.id === id);
   if (!game) {
     showMessage('Game not found', "We couldn't find that game. It may have moved.");
@@ -298,7 +294,20 @@ try {
     measure();
     startSession(game);
   }
-} catch (err) {
-  console.error(err);
-  showMessage('Something broke', 'Could not load the game list. Please refresh.');
 }
+
+bootPage({
+  bind: [
+    () =>
+      attachFeedback(document.getElementById('feedback') as HTMLButtonElement, {
+        mount: stage,
+        currentGame: () => currentGame?.id,
+      }),
+    () => trackShares(() => currentGame?.id),
+  ],
+  start: loadGame,
+  onError(err) {
+    console.error(err);
+    showMessage('Something broke', 'Could not load the game list. Please refresh.');
+  },
+});
