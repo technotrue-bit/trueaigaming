@@ -2,10 +2,11 @@
 // smaller thumbnail copies for the home cards.
 import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { GA_ID } from '../src/shared/ga-id.mjs';
+
+export { GA_ID };
 
 const ROOT = resolve(import.meta.dirname, '..');
-
-export const GA_ID = 'G-CK2EZQ8PQE';
 
 /**
  * Google tag (GA4), loaded late so it does not compete with the page, or with the game on the play page.

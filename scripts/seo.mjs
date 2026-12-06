@@ -286,7 +286,7 @@ const ORGANIZATION = {
   sameAs: ['https://x.com/ItsMeTrueG'],
 };
 
-/** GA4 (TrueAIGaming, G-CK2EZQ8PQE), loaded late. Same snippet as the <head> of index.html (play.html waits for the game). */
+/** GA4, loaded late. Same snippet as the <head> of index.html (play.html waits for the game). */
 export const GTAG_HTML = gtagHtml();
 
 // ---------- Home page ----------
