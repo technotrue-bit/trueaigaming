@@ -65,9 +65,21 @@ test('game page uses the WebP source too, and keeps the PNG for social cards', (
   assert.ok(html.includes('<meta property="og:image" content="https://trueaigaming.com/thumbs/demo.png" />'));
 });
 
-test('loadGames finds the WebP next to a local PNG thumbnail', () => {
-  const ssp = loadGames().find((g) => g.id === 'super-star-party');
-  assert.equal(ssp?.thumbnailWebp, '/thumbs/super-star-party.webp');
+test('each featured game uses its own illustrated cover but keeps its real screenshot', () => {
+  const games = loadGames();
+  for (const id of ['super-star-party', 'flag-catch', 'squishy-closet']) {
+    const game = games.find((g) => g.id === id);
+    assert.ok(game, id);
+    assert.equal(game.thumbnail, `/thumbs/${id}-cover.png`);
+    assert.equal(game.thumbnailWebp, `/thumbs/${id}-cover.webp`);
+    assert.deepEqual(game.thumbSize, { width: 1280, height: 720 });
+    assert.ok(game.thumbnailAlt);
+    assert.ok(cardHtml(game, 0).includes(`alt="${game.thumbnailAlt}"`));
+    const page = gamePageHtml(game);
+    assert.ok(page.includes(`https://trueaigaming.com/thumbs/${id}-cover.png" />`));
+    const schema = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(schema.screenshot, `https://trueaigaming.com/thumbs/${id}.png`);
+  }
 });
 
 test('grid always ends with the "more games soon" placeholder', () => {
@@ -125,6 +137,16 @@ test('loadGames accepts an https blob thumbnail, keeps external, and uses the de
   assert.deepEqual(game.thumbSize, { width: 1280, height: 720 });
   assert.equal(game.external, true);
   assert.equal(warn.mock.callCount(), 0);
+});
+
+test('malformed or off-site screenshot paths fall back to the thumbnail', (t) => {
+  const thumbnail = '/thumbs/flag-catch.png';
+  for (const screenshot of ['/\\[', '/\\example.com/screenshot.png', '/\texample.com/../\\example.org/']) {
+    const [game] = loadGames(gamesFile(t, [{ ...entry, thumbnail, screenshot }]));
+    const page = gamePageHtml(game);
+    const schema = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(schema.screenshot, `https://trueaigaming.com${thumbnail}`);
+  }
 });
 
 test('loadGames rejects remote thumbnails that are not https Vercel Blob URLs', (t) => {

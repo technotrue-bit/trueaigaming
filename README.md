@@ -57,7 +57,9 @@ npm run preview  # serve dist/ locally
 
    Then save a WebP copy next to it, `public/thumbs/<id>.webp` (quality about 80, e.g. `cwebp -q 80 in.png -o out.webp`). It's optional but worth it: the WebP is about a sixth of the PNG's size. When it exists, the cards and game page serve it through a `<picture>` and keep the PNG as the fallback and for social cards.
 
-   **Aurora's World's card follows its seasons.** The game dresses up by the calendar, and `https://squishy-closet.vercel.app/?poster` shows that day's look with the logo and no buttons. The page names its look on `<html data-dress>`. Every day the [Seasonal game cards](.github/workflows/seasonal-cards.yml) workflow checks it with `scripts/seasonal-card.mjs`, and only when it differs from the look in `scripts/card-looks.json` (a season or holiday starting or ending) retakes `public/thumbs/squishy-closet.png` and its WebP and commits them. To retake the card anyway, run the workflow by hand from the Actions tab with "retake" ticked.
+   For an illustrated cover, use `<id>-cover.png` and a matching WebP. Set `thumbnail` to the illustration, `thumbnailAlt` to a short description, and `screenshot` to the real game image for structured data.
+
+   **Aurora's World's screenshot follows its seasons.** The game dresses up by the calendar, and `https://squishy-closet.vercel.app/?poster` shows that day's look with the logo and no buttons. The [Seasonal game cards](.github/workflows/seasonal-cards.yml) workflow checks `<html data-dress>` daily against `scripts/card-looks.json`. When the look changes, it retakes `public/thumbs/squishy-closet.png` and its WebP without replacing the illustrated cover. To retake the screenshot anyway, run the workflow by hand with "retake" ticked.
 
 3. **If the game is NOT hosted on `*.vercel.app`**, add its origin to `frame-src` in the `Content-Security-Policy` header in [`vercel.json`](vercel.json). Otherwise the play page's iframe will be blocked:
 

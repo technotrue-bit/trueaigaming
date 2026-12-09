@@ -26,6 +26,8 @@ export const PAGES_DIR = join(ROOT, 'games');
  * @property {string} description
  * @property {string} playUrl
  * @property {string} thumbnail
+ * @property {string} [thumbnailAlt] Description of the cover art.
+ * @property {string} [screenshot] Actual game screenshot when the cover is an illustration.
  * @property {string} [thumbnailWebp] Smaller WebP copy of a local PNG thumbnail, when public/ has one next to it.
  * @property {string} [thumbnailSrcset] srcset of the smaller WebP copies for the home cards (set by vite.config.ts after they are generated).
  * @property {{ width: number, height: number }} thumbSize
@@ -96,6 +98,14 @@ function safeThumbnail(value) {
     if (!url.username && !url.password) return url.href;
   }
   return safeLocalPath(value);
+}
+
+/** An optional first-party screenshot must resolve on this site. @param {unknown} value */
+function safeScreenshot(value) {
+  const path = safeLocalPath(value);
+  if (!path || /[\\\t\r\n]/.test(path)) return undefined;
+  const url = URL.parse(path, ORIGIN);
+  return url?.origin === ORIGIN ? url.href : undefined;
 }
 
 /** @param {unknown} value @returns {value is string} */
@@ -173,6 +183,8 @@ export function loadGames(file = join(ROOT, 'public/games.json')) {
       description: typeof r.description === 'string' ? r.description : '',
       playUrl,
       thumbnail,
+      thumbnailAlt: isNonEmptyString(r.thumbnailAlt) ? r.thumbnailAlt.trim() : undefined,
+      screenshot: safeScreenshot(r.screenshot),
       thumbSize: imageSize(thumbnail),
       thumbnailWebp: webpSibling(thumbnail),
       status: isNonEmptyString(r.status) ? r.status.toLowerCase() : 'live',
@@ -315,7 +327,7 @@ export function cardHtml(g, index) {
   const how = g.howItWasMade ? `<div class="card-how" id="how-${id}" hidden><p>${esc(g.howItWasMade)}</p></div>` : '';
   return `<li class="card" data-game="${id}">
           <a class="card-cover" ${playAttrs(g)} aria-label="${coverLabel(g)}">
-            ${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="1280" height="720" decoding="async" ${cardImgPriority(index)}`, { cards: true })}<span class="${statusClass(g.status)}">${esc(g.status)}</span>
+            ${thumbHtml(g, `alt="${esc(thumbnailAlt(g))}" width="1280" height="720" decoding="async" ${cardImgPriority(index)}`, { cards: true })}<span class="${statusClass(g.status)}">${esc(g.status)}</span>
           </a>
           <div class="card-body">
             <div class="card-head">
@@ -366,6 +378,9 @@ export function homeJsonLd(games) {
 // ---------- Game pages ----------
 
 /** @param {Game} g */
+const thumbnailAlt = (g) => g.thumbnailAlt ?? `${g.name} screenshot`;
+
+/** @param {Game} g */
 function gameJsonLd(g) {
   /** @type {Record<string, unknown>} */
   const game = {
@@ -375,7 +390,7 @@ function gameJsonLd(g) {
     description: gameDescription(g),
     url: abs(gamePath(g)),
     image: abs(g.thumbnail),
-    screenshot: abs(g.thumbnail),
+    screenshot: abs(g.screenshot ?? g.thumbnail),
     gamePlatform: 'Web browser',
     applicationCategory: 'Game',
     operatingSystem: 'Any',
@@ -423,7 +438,7 @@ export function gamePageHtml(g) {
       image: g.thumbnail,
       imageWidth: g.thumbSize.width,
       imageHeight: g.thumbSize.height,
-      imageAlt: `${g.name} screenshot`,
+      imageAlt: thumbnailAlt(g),
     })}
     ${ICON_LINKS}
     ${gameJsonLd(g)}
@@ -437,7 +452,7 @@ export function gamePageHtml(g) {
       <a class="gp-back" href="/">← Back to all games</a>
       <article class="gp-game">
         <a class="gp-shot card-cover" ${playAttrs(g)} aria-label="${coverLabel(g)}">
-          ${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="${g.thumbSize.width}" height="${g.thumbSize.height}" decoding="async" fetchpriority="high"`)}<span class="${statusClass(g.status)}">${esc(g.status)}</span>
+          ${thumbHtml(g, `alt="${esc(thumbnailAlt(g))}" width="${g.thumbSize.width}" height="${g.thumbSize.height}" decoding="async" fetchpriority="high"`)}<span class="${statusClass(g.status)}">${esc(g.status)}</span>
         </a>
         <div class="gp-info">
           <h1 class="gp-title">${esc(g.name)}</h1>

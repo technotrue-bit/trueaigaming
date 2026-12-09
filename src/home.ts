@@ -14,7 +14,7 @@ const count = document.getElementById('count') as HTMLParagraphElement;
 function thumbImg(game: Game, index: number): HTMLElement {
   const img = el('img', {
     src: game.thumbnail,
-    alt: `${game.name} screenshot`,
+    alt: game.thumbnailAlt ?? `${game.name} screenshot`,
     width: '1280',
     height: '720',
     decoding: 'async',

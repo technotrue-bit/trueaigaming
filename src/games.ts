@@ -7,6 +7,8 @@ export interface Game {
   description: string;
   playUrl: string;
   thumbnail: string;
+  /** Description of the cover art, if it is not a screenshot. */
+  thumbnailAlt?: string;
   /** Smaller WebP copy of a local thumbnail, set at build time when one exists. */
   thumbnailWebp?: string;
   /** srcset of the smaller WebP copies, set at build time (scripts/perf.mjs). */
@@ -98,6 +100,7 @@ function parseGame(raw: unknown): Game | null {
     description: typeof r.description === 'string' ? r.description : '',
     playUrl,
     thumbnail,
+    thumbnailAlt: isNonEmptyString(r.thumbnailAlt) ? r.thumbnailAlt.trim() : undefined,
     thumbnailWebp: safeLocalPath(r.thumbnailWebp) ?? undefined,
     thumbnailSrcset: safeSrcset(r.thumbnailSrcset),
     status: isNonEmptyString(r.status) ? r.status.toLowerCase() : 'live',

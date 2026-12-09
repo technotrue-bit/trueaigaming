@@ -9,7 +9,9 @@
     "minPlayers": 1,
     "maxPlayers": 4,
     "playUrl": "https://super-star-party.vercel.app",
-    "thumbnail": "/thumbs/super-star-party.png",
+    "thumbnail": "/thumbs/super-star-party-cover.png",
+    "thumbnailAlt": "A gold star, balloons and confetti over a tropical island board game",
+    "screenshot": "/thumbs/super-star-party.png",
     "status": "live",
     "repo": "https://github.com/technotrue-bit/super-star-party"
   },
@@ -23,7 +25,9 @@
     "minPlayers": 1,
     "maxPlayers": 8,
     "playUrl": "https://flag-catch.vercel.app",
-    "thumbnail": "/thumbs/flag-catch.png",
+    "thumbnail": "/thumbs/flag-catch-cover.png",
+    "thumbnailAlt": "A lion on a red quad bike races off with a red flag as a cat gives chase on a scooter",
+    "screenshot": "/thumbs/flag-catch.png",
     "status": "live",
     "repo": "https://github.com/technotrue-bit/Flag-Catch",
     "cloudSave": true,
@@ -44,11 +48,13 @@
     "minPlayers": 1,
     "maxPlayers": 1,
     "playUrl": "https://squishy-closet.vercel.app",
-    "thumbnail": "/thumbs/squishy-closet.png",
+    "thumbnail": "/thumbs/squishy-closet-cover.png",
+    "thumbnailAlt": "A smiling pink bao in a mint beanie and a baby bao at a cozy tea table",
+    "screenshot": "/thumbs/squishy-closet.png",
     "status": "live",
     "repo": "https://github.com/technotrue-bit/Squishy-closet",
     "moveCode": true,
     "deviceCopy": true,
-    "thumbnailWebp": "/thumbs/squishy-closet.webp"
+    "thumbnailWebp": "/thumbs/squishy-closet-cover.webp"
   }
 ]
