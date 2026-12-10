@@ -545,13 +545,22 @@ a {
 }
 /* The control pill gets a strip of its own beside the game, so it never sits on a game's buttons (a tap meant for a
    game's Back or arrow would otherwise leave the game or open a new tab). Portrait: a strip along the top. Landscape:
-   a strip down the left side, which on a phone with a notch is the safe area the game can't use anyway. */
-.has-vp .frame-wrap {
+   a strip down the left side, which on a phone with a notch is the safe area the game can't use anyway.
+   The strip is laid out from the first paint, before play.ts has measured anything, so the game doesn't jump sideways
+   when the script arrives (that jump was a 0.5 layout shift on desktop). Until play.ts sets is-portrait or
+   is-landscape on <html>, the orientation media query picks the side; after that its own measurement wins. */
+.play-body .frame-wrap {
   top: calc(env(safe-area-inset-top, 0px) + var(--hud-hit));
 }
-.has-vp.is-landscape .frame-wrap {
+.is-landscape .frame-wrap {
   top: env(safe-area-inset-top, 0px);
   left: max(env(safe-area-inset-left, 0px), var(--hud-hit));
+}
+@media (orientation: landscape) {
+  html:not(.is-portrait) .frame-wrap {
+    top: env(safe-area-inset-top, 0px);
+    left: max(env(safe-area-inset-left, 0px), var(--hud-hit));
+  }
 }
 .game-frame {
   display: block;
@@ -611,6 +620,14 @@ a {
   left: max(0px, calc(env(safe-area-inset-left, 0px) - var(--hud-hit)));
   flex-direction: column;
   transform: translateY(-50%);
+}
+@media (orientation: landscape) {
+  html:not(.is-portrait) .hud {
+    top: 50%;
+    left: max(0px, calc(env(safe-area-inset-left, 0px) - var(--hud-hit)));
+    flex-direction: column;
+    transform: translateY(-50%);
+  }
 }
 .hud::before {
   --pad: calc((var(--hud-hit) - var(--hud-u)) / 2 - 3px);
