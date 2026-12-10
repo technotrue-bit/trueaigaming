@@ -1,5 +1,6 @@
 import '../style.css';
 import { bootPage, showWhenClear } from '../shared/page-boot.mjs';
+import { authErrorMessage } from '../shared/auth-messages.mjs';
 import { checkSignupAge, validateDisplayName, validateHandle, validatePassword } from '../shared/submission-rules.mjs';
 import { ApiError, apiFetch } from './api';
 import { CaptchaError, CaptchaSlot } from './captcha';
@@ -97,11 +98,13 @@ function showScreen(screen: Screen | null): void {
 }
 
 /**
- * An ApiError message is written for people to read, so it is shown as it is. Anything else, such as a Supabase error or
- * the missing-config error (which names VITE_ variables), gets the fixed text.
+ * An ApiError message is written for people to read, so it is shown as it is. A Supabase Auth error with a known code,
+ * such as a wrong password, gets its plain-language line. Anything else, such as the missing-config error (which names
+ * VITE_ variables), gets the fixed text.
  */
 function messageFor(err: unknown): string {
-  return err instanceof ApiError || err instanceof CaptchaError ? err.message : FALLBACK;
+  if (err instanceof ApiError || err instanceof CaptchaError) return err.message;
+  return authErrorMessage(err) ?? FALLBACK;
 }
 
 /** Storage can be blocked, such as in some private windows. Then the block lasts only until the page reloads. */
