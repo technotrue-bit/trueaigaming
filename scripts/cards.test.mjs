@@ -81,7 +81,7 @@ const external = { ...base, id: 'ext-game', name: 'Ext Game', playUrl: 'https://
 test('external card: primary Play goes to playUrl in a new tab, no /play.html link', () => {
   const html = cardHtml(external, 0);
   assert.ok(html.includes('<a class="btn btn-primary btn-play" href="https://ext.example/play" target="_blank" rel="noopener noreferrer">Play now</a>'));
-  assert.match(html, /<a class="card-cover" href="https:\/\/ext\.example\/play" target="_blank" rel="noopener noreferrer" aria-label="Play Ext Game \(opens in a new tab\)">/);
+  assert.match(html, /<a class="card-cover" href="\/games\/ext-game\/" aria-label="See Ext Game: screenshots, how to play and more">/);
   assert.ok(html.includes(`<img src="${BLOB}"`));
   assert.ok(!html.includes('/play.html'));
 });
@@ -93,16 +93,15 @@ test('external card: no "Play in browser" duplicate, Source link kept', () => {
   assert.match(html, /<a class="btn btn-link" href="https:\/\/github\.com\/example\/ext" target="_blank" rel="noopener">Source<\/a>/);
 });
 
-test('user game card keeps its /play.html cover and Play now button', () => {
+test('card cover opens the game page; Play now still goes straight to the game', () => {
   const html = cardHtml(base, 0);
-  assert.match(html, /<a class="card-cover" href="\/play\.html\?id=demo"/);
+  assert.match(html, /<a class="card-cover" href="\/games\/demo\/" aria-label="See Demo: screenshots, how to play and more">/);
   assert.match(html, /<a class="btn btn-primary btn-play" href="\/play\.html\?id=demo">Play now<\/a>/);
 });
 
 test('external game page: Play buttons open playUrl in a new tab, no /play.html link', () => {
   const html = gamePageHtml(external);
-  assert.ok(html.includes('<a class="btn btn-primary btn-lg" href="https://ext.example/play" target="_blank" rel="noopener noreferrer">Play now</a>'));
-  assert.match(html, /<a class="gp-shot card-cover" href="https:\/\/ext\.example\/play" target="_blank" rel="noopener noreferrer" aria-label="Play Ext Game \(opens in a new tab\)">/);
+  assert.ok(html.includes('<a class="btn btn-primary btn-lg gp-play" href="https://ext.example/play" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">▶</span> Play now</a>'));
   assert.ok(!html.includes('/play.html'));
   assert.ok(!html.includes('Open in a new tab'));
 });
@@ -196,16 +195,15 @@ test('src/games.ts keeps a same-origin thumbnailWebp and drops any other', async
 
 test('hosted game page: big Play now button, and a quieter new-tab link', () => {
   const html = gamePageHtml(base);
-  assert.ok(html.includes('<a class="btn btn-primary btn-lg" href="/play.html?id=demo">Play now</a>'));
+  assert.ok(html.includes('<a class="btn btn-primary btn-lg gp-play" href="/play.html?id=demo"><span aria-hidden="true">▶</span> Play now</a>'));
   assert.ok(html.includes('<a class="btn btn-link" href="https://example.com" target="_blank" rel="noopener">Open in a new tab ↗</a>'));
   assert.ok(!html.includes('btn-ghost'));
-  assert.ok(html.includes('<a class="gp-shot card-cover" href="/play.html?id=demo" aria-label="Play Demo">'));
 });
 
-test('home.ts and seo.mjs use the same external cover label suffix', () => {
-  const suffix = ' (opens in a new tab)';
-  assert.ok(readFileSync(join(ROOT, 'src/home.ts'), 'utf8').includes(suffix));
-  assert.ok(readFileSync(join(ROOT, 'scripts/seo.mjs'), 'utf8').includes(suffix));
+test('home.ts and seo.mjs use the same cover label', () => {
+  const label = ': screenshots, how to play and more';
+  assert.ok(readFileSync(join(ROOT, 'src/home.ts'), 'utf8').includes(label));
+  assert.ok(readFileSync(join(ROOT, 'scripts/seo.mjs'), 'utf8').includes(label));
 });
 
 test('loadGames keeps cloudSave, moveCode, deviceCopy and online, only when true and the game is not external', (t) => {
@@ -268,7 +266,7 @@ test('game page shows About and How it was made sections when set', async () => 
   const html = aboutHtml({ ...base, about: 'A <b>fun</b> game.', howItWasMade: 'Made with AI.' });
   assert.match(html, /<h2>About Demo<\/h2>/);
   assert.match(html, /A &lt;b&gt;fun&lt;\/b&gt; game\./);
-  assert.match(html, /<h2>How it was made<\/h2>/);
+  assert.match(html, /<h3>How it was made<\/h3>/);
   assert.equal(aboutHtml(base), '');
 });
 

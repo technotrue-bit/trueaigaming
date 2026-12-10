@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, openSync, readSync, clo
 import { join, resolve } from 'node:path';
 import { isBlobThumbnailUrl } from '../src/shared/submission-rules.mjs';
 import { CARD_SIZES, gtagHtml } from './perf.mjs';
+import { cardsHtml, controlsHtml, howToPlayHtml, loadDetails, mediaHtml, updatesHtml } from './game-details.mjs';
 
 export const ORIGIN = 'https://trueaigaming.com';
 export const SITE_NAME = 'TrueAIGaming';
@@ -297,8 +298,8 @@ export const cardImgPriority = (index) => (index === 0 ? 'loading="eager" fetchp
 /** Where Play goes: /play.html for hosted games, the game's own site in a new tab for external ones. @param {Game} g */
 const playAttrs = (g) => (g.external ? `href="${esc(g.playUrl)}" target="_blank" rel="noopener noreferrer"` : `href="${esc(playPath(g))}"`);
 
-/** Cover link label. An external cover says it opens a new tab. Same text as home.ts card(). @param {Game} g */
-const coverLabel = (g) => `Play ${esc(g.name)}${g.external ? ' (opens in a new tab)' : ''}`;
+/** Cover link label: the cover opens the game's page, with its screenshots and how to play. Same text as home.ts card(). @param {Game} g */
+const coverLabel = (g) => `See ${esc(g.name)}: screenshots, how to play and more`;
 
 /** Same markup and classes as card() in src/home.ts. @param {Game} g @param {number} index */
 export function cardHtml(g, index) {
@@ -314,7 +315,7 @@ export function cardHtml(g, index) {
     : '';
   const how = g.howItWasMade ? `<div class="card-how" id="how-${id}" hidden><p>${esc(g.howItWasMade)}</p></div>` : '';
   return `<li class="card" data-game="${id}">
-          <a class="card-cover" ${playAttrs(g)} aria-label="${coverLabel(g)}">
+          <a class="card-cover" href="${esc(gamePath(g))}" aria-label="${coverLabel(g)}">
             ${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="1280" height="720" decoding="async" ${cardImgPriority(index)}`, { cards: true })}<span class="${statusClass(g.status)}">${esc(g.status)}</span>
           </a>
           <div class="card-body">
@@ -365,8 +366,9 @@ export function homeJsonLd(games) {
 
 // ---------- Game pages ----------
 
-/** @param {Game} g */
-function gameJsonLd(g) {
+/** @param {Game} g @param {import('./game-details.mjs').GameDetails | null} [details] */
+function gameJsonLd(g, details = null) {
+  const shots = [g.thumbnail, ...(details?.media ?? []).filter((m) => m.type === 'image').map((m) => m.src)].map(abs);
   /** @type {Record<string, unknown>} */
   const game = {
     '@context': 'https://schema.org',
@@ -375,7 +377,7 @@ function gameJsonLd(g) {
     description: gameDescription(g),
     url: abs(gamePath(g)),
     image: abs(g.thumbnail),
-    screenshot: abs(g.thumbnail),
+    screenshot: shots.length > 1 ? shots : shots[0],
     gamePlatform: 'Web browser',
     applicationCategory: 'Game',
     operatingSystem: 'Any',
@@ -389,25 +391,70 @@ function gameJsonLd(g) {
   return jsonLd(game);
 }
 
-/** Readable text below the game card, so search engines get more than a one-liner. @param {Game} g */
+/** The About section: the game's own description, then how it was made. @param {Game} g */
 export function aboutHtml(g) {
   const sections = [];
-  if (g.about) sections.push(`<h2>About ${esc(g.name)}</h2>\n        <p>${esc(g.about)}</p>`);
-  if (g.howItWasMade) sections.push(`<h2>How it was made</h2>\n        <p>${esc(g.howItWasMade)}</p>`);
-  return sections.length ? `\n      <section class="gp-about">\n        ${sections.join('\n        ')}\n      </section>` : '';
+  if (g.about) sections.push(`<h2>About ${esc(g.name)}</h2>\n          <p>${esc(g.about)}</p>`);
+  if (g.howItWasMade) sections.push(`<h3>How it was made</h3>\n          <p>${esc(g.howItWasMade)}</p>`);
+  return sections.join('\n          ');
 }
 
-/** @param {Game} g */
-export function gamePageHtml(g) {
-  const players = playersText(g);
-  const longDesc = g.longDescription && g.longDescription !== g.description ? `\n          <p class="gp-long">${esc(g.longDescription)}</p>` : '';
+/** Chips under the title: players, free, runs in the browser, and what the game does with the site. @param {Game} g */
+function factChips(g) {
+  return [
+    playersText(g),
+    'Free',
+    'Runs in your browser',
+    g.online ? 'Online with friends' : '',
+    g.daily ? '★ Daily challenge' : '',
+    g.cloudSave ? 'Saves to your account' : '',
+  ].filter(Boolean);
+}
+
+/**
+ * The game's preview page: media gallery and a big Play button up top, then About, How to play, Controls, modes,
+ * characters and What's new, each reachable from a tab bar. Sections a first-party game hasn't filled in yet show a
+ * short "on its way" line; games without a content file (submissions) show only what they have.
+ * @param {Game} g @param {import('./game-details.mjs').GameDetails | null} [details]
+ */
+export function gamePageHtml(g, details = loadDetails(g.id, g.name)) {
   const source = g.repo ? `\n            <a class="btn btn-link" href="${esc(g.repo)}" target="_blank" rel="noopener">Source</a>` : '';
-  const playButtons = g.external
-    ? `<a class="btn btn-primary btn-lg" ${playAttrs(g)}>Play now</a>`
-    : `<a class="btn btn-primary btn-lg" ${playAttrs(g)}>Play now</a>
-            <a class="btn btn-link" href="${esc(g.playUrl)}" target="_blank" rel="noopener">Open in a new tab ↗</a>`;
+  const newTab = g.external ? '' : `\n            <a class="btn btn-link" href="${esc(g.playUrl)}" target="_blank" rel="noopener">Open in a new tab ↗</a>`;
+
+  // Gallery: the thumbnail is always slide 0; the content file adds screenshots, GIFs and gameplay video.
+  const media = mediaHtml(details?.media ?? []);
+  const firstThumb = `<li><button class="gp-thumb" type="button" aria-controls="gp-slide-0" aria-pressed="true" aria-label="Show ${esc(g.name)} screenshot"><img src="${esc(g.thumbnailWebp ?? g.thumbnail)}" alt="" /></button></li>`;
+  const pending =
+    details && !details.media.some((m) => m.type === 'video')
+      ? '<li class="gp-thumb gp-thumb-soon" aria-hidden="true"><span>Gameplay video<br />coming soon</span></li>'
+      : '';
+  const strip = media.thumbs.length || pending ? `\n          <ul class="gp-thumbs" aria-label="Screenshots and gameplay">${[firstThumb, ...media.thumbs, pending].join('')}</ul>` : '';
+
+  /** @type {{ id: string, label: string, body: string }[]} */
+  const sections = [];
+  const about = aboutHtml(g) || `<h2>About ${esc(g.name)}</h2>\n          <p>${esc(gameDescription(g))}</p>`;
+  sections.push({ id: 'about', label: 'About', body: about });
+  if (details) {
+    sections.push(
+      { id: 'how-to-play', label: 'How to play', body: `<h2>How to play</h2>\n          ${howToPlayHtml(details.howToPlay)}` },
+      { id: 'controls', label: 'Controls', body: `<h2>Controls</h2>\n          ${controlsHtml(details.controls)}` },
+      { id: 'modes', label: details.modesTitle, body: `<h2>${esc(details.modesTitle)}</h2>\n          ${cardsHtml(details.modes, 'Details on each mode are on their way.')}` },
+      {
+        id: 'characters',
+        label: details.charactersTitle,
+        body: `<h2>${esc(details.charactersTitle)}</h2>\n          ${cardsHtml(details.characters, 'Meet the characters soon.')}`,
+      },
+      { id: 'updates', label: "What's new", body: `<h2>What's new</h2>\n          ${updatesHtml(details.updates)}` },
+    );
+  }
+  const tabs =
+    sections.length > 1
+      ? `\n      <nav class="gp-tabs" aria-label="On this page">\n        ${sections.map((s) => `<a href="#${s.id}">${esc(s.label)}</a>`).join('')}\n      </nav>`
+      : '';
+  const body = sections.map((s) => `<section class="gp-section" id="${s.id}">\n          ${s.body}\n        </section>`).join('\n        ');
+
   return `<!doctype html>
-<!-- Generated by scripts/seo.mjs from public/games.json. Do not edit; changes are overwritten on every dev/build. -->
+<!-- Generated by scripts/seo.mjs from public/games.json and content/games/. Do not edit; changes are overwritten on every dev/build. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -426,7 +473,7 @@ export function gamePageHtml(g) {
       imageAlt: `${g.name} screenshot`,
     })}
     ${ICON_LINKS}
-    ${gameJsonLd(g)}
+    ${gameJsonLd(g, details)}
   </head>
   <body class="game-page" data-game="${esc(g.id)}">
     <a class="skip" href="#game">Skip to game</a>
@@ -436,21 +483,31 @@ export function gamePageHtml(g) {
     <main id="game" class="wrap gp-main">
       <a class="gp-back" href="/">← Back to all games</a>
       <article class="gp-game">
-        <a class="gp-shot card-cover" ${playAttrs(g)} aria-label="${coverLabel(g)}">
-          ${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="${g.thumbSize.width}" height="${g.thumbSize.height}" decoding="async" fetchpriority="high"`)}<span class="${statusClass(g.status)}">${esc(g.status)}</span>
-        </a>
+        <div class="gp-media">
+          <div class="gp-stage">
+            <figure class="gp-slide" id="gp-slide-0">${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="${g.thumbSize.width}" height="${g.thumbSize.height}" decoding="async" fetchpriority="high"`)}</figure>
+            ${media.slides.join('\n            ')}
+            <span class="${statusClass(g.status)}">${esc(g.status)}</span>
+          </div>${strip}
+        </div>
         <div class="gp-info">
           <h1 class="gp-title">${esc(g.name)}</h1>
-          <p class="gp-desc">${esc(g.description)}</p>${longDesc}
-          <ul class="gp-facts">
-            ${[players, 'Free', 'Runs in your browser'].filter(Boolean).map((f) => `<li>${esc(f)}</li>`).join('')}
-          </ul>
+          <p class="gp-by">By ${esc(g.author)}</p>
+          <p class="gp-desc">${esc(g.description)}</p>
           <div class="gp-actions">
-            ${playButtons}${source}
+            <a class="btn btn-primary btn-lg gp-play" ${playAttrs(g)}><span aria-hidden="true">▶</span> Play now</a>
           </div>
+          <div class="gp-links">${newTab}${source}
+          </div>
+          <ul class="gp-facts">
+            ${factChips(g).map((f) => `<li>${esc(f)}</li>`).join('')}
+          </ul>
           <p class="gp-tip">Enjoying it? Tips keep the games free. <a class="btn btn-tip" href="${KOFI_URL}" target="_blank" rel="noopener">Support on Ko-fi</a></p>
         </div>
-      </article>${aboutHtml(g)}
+      </article>${tabs}
+      <div class="gp-sections">
+        ${body}
+      </div>
     </main>
     <footer class="footer wrap">
       <p>Free to play. No account needed.</p>

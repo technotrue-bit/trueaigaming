@@ -35,9 +35,11 @@ function card(game: Game, index: number): HTMLLIElement {
   const playLink = game.external
     ? { href: game.playUrl, target: '_blank', rel: 'noopener noreferrer' }
     : { href: `/play.html?id=${encodeURIComponent(game.id)}` };
+  // The cover opens the game's page (screenshots, how to play, modes, what's new); Play now skips straight to the game.
+  const gamePage = `/games/${encodeURIComponent(game.id)}/`;
   const cover = el(
     'a',
-    { class: 'card-cover', ...playLink, 'aria-label': game.external ? `Play ${game.name} (opens in a new tab)` : `Play ${game.name} here` },
+    { class: 'card-cover', href: gamePage, 'aria-label': `See ${game.name}: screenshots, how to play and more` },
     img,
     el('span', { class: statusClass(game.status) }, game.status),
   );
@@ -52,7 +54,7 @@ function card(game: Game, index: number): HTMLLIElement {
   const chips = [...(players ? [el('li', {}, players)] : []), ...(game.daily ? [el('li', { class: 'fact-daily' }, '★ Daily challenge')] : [])];
   const facts = chips.length ? el('ul', { class: 'card-facts' }, ...chips) : null;
 
-  const head = el('div', { class: 'card-head' }, el('h3', { class: 'card-title' }, el('a', { href: `/games/${encodeURIComponent(game.id)}/` }, game.name)));
+  const head = el('div', { class: 'card-head' }, el('h3', { class: 'card-title' }, el('a', { href: gamePage }, game.name)));
   const how = game.howItWasMade ? el('div', { class: 'card-how', id: `how-${game.id}`, hidden: '' }, el('p', {}, game.howItWasMade)) : null;
   if (game.howItWasMade) {
     head.append(
