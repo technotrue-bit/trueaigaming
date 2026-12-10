@@ -20,12 +20,12 @@
     "playwright": "1.62.1",
     "sharp": "^0.35.6",
     "typescript": "^7.0.2",
-    "vite": "^8.3.4"
+    "vite": "^8.4.2"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.118.0",
+    "@supabase/supabase-js": "^2.120.0",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/blob": "^2.8.2"
+    "@vercel/blob": "^2.9.0"
   },
   "overrides": {
     "zod": "^4.6.7"
