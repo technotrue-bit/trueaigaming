@@ -57,3 +57,12 @@ test('play.html bakes the game map and starts the frame early', () => {
   assert.ok(html.includes('/*__GAME_MAP__*/{}'));
   assert.match(html, /window\.__tagEarlyFrame = f/);
 });
+
+test('the play page lays out the control strip before play.ts runs, so the game does not jump on load', () => {
+  const css = read('src/style.css');
+  // The strip offsets used to need .has-vp, which play.ts adds after it loads, so the frame moved (CLS 0.52 on desktop).
+  assert.doesNotMatch(css, /\.has-vp(\.is-landscape)? \.frame-wrap/);
+  assert.match(css, /\.play-body \.frame-wrap \{\s*top: calc\(env\(safe-area-inset-top, 0px\) \+ var\(--hud-hit\)\);/);
+  assert.match(css, /@media \(orientation: landscape\) \{\s*html:not\(\.is-portrait\) \.frame-wrap \{/);
+  assert.match(css, /@media \(orientation: landscape\) \{\s*html:not\(\.is-portrait\) \.hud \{/);
+});
