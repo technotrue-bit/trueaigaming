@@ -62,6 +62,9 @@
  * @property {() => Promise<PendingSubmission[]>} listPending
  * @property {() => Promise<Submission[]>} listApproved
  * @property {(id: string) => Promise<Submission | null>} getSubmissionById
+ * @property {(userId: string, action: string, max: number, windowSeconds: number) => Promise<number>} takeRateLimit Records one
+ *   use of action for the user when fewer than max were used in the last windowSeconds, and returns 0. Otherwise records
+ *   nothing and returns the seconds until a use frees up. See supabase/migrations/0003_rate_limits.sql.
  */
 
 /**
@@ -69,6 +72,7 @@
  * used below are relied on.
  * @typedef {{
  *   from: (table: string) => any,
+ *   rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown, error: { message: string, code?: string } | null }>,
  *   auth: { admin: { deleteUser: (id: string) => Promise<{ error: { message: string, code?: string } | null }> } }
  * }} SupabaseLike
  */
@@ -196,6 +200,18 @@ export function createStore(client) {
 
     async getSubmissionById(id) {
       return unwrap(await submissions().select('*').eq('id', id).maybeSingle());
+    },
+
+    async takeRateLimit(userId, action, max, windowSeconds) {
+      const wait = unwrap(await client.rpc('take_rate_limit', {
+        p_user: userId,
+        p_action: action,
+        p_max: max,
+        p_window_seconds: windowSeconds,
+      }));
+      // Fails closed: anything but a whole number of seconds is an error, not a pass.
+      if (typeof wait !== 'number' || !Number.isInteger(wait)) throw new Error('take_rate_limit returned no number');
+      return wait;
     },
   };
 }

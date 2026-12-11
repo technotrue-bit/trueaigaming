@@ -3,6 +3,7 @@ import { requireUser } from '../server/auth.mjs';
 import { hookRebuild, rebuildForClient } from '../server/deploy.mjs';
 import { InvalidJson, PayloadTooLarge, readJson, send } from '../server/http.mjs';
 import { deleteAccount, ensureProfile, setHandle } from '../server/profiles.mjs';
+import { retryAfterHeader } from '../server/rate-limit.mjs';
 import { createStore } from '../server/store.mjs';
 import { serviceClient } from '../server/supabase.mjs';
 
@@ -46,7 +47,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         throw err;
       }
       const result = await setHandle(store, auth.user, handleFrom(body));
-      if (!result.ok) return send(res, result.status, { ok: false, error: result.error });
+      if (!result.ok) return send(res, result.status, { ok: false, error: result.error }, retryAfterHeader(result));
       return send(res, 200, { ok: true, profile: result.value });
     }
 

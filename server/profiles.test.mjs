@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTestStore } from './test-store.mjs';
 import { deleteAccount, ensureProfile, setHandle } from './profiles.mjs';
+import { LIMITS } from './rate-limit.mjs';
 
 /** A signed-in user as requireUser returns it. */
 function user(id, handle = '', displayName = '', ageConfirmed = true) {
@@ -256,4 +257,23 @@ test('setHandle creates no profile without the sign-up age check', async () => {
     error: 'Accounts are for people 13 and up',
   });
   assert.equal(store.state.profiles.has('user-1'), false);
+});
+
+test('setHandle allows the daily number of changes, then returns 429 with retryAfter and changes nothing', async () => {
+  const store = createTestStore({ profiles: [{ id: 'user-1', handle: 'ada' }] });
+  for (let i = 0; i < LIMITS.handle.max; i++) {
+    assert.equal((await setHandle(store, user('user-1'), `ada-${i}`)).ok, true);
+  }
+  const refused = await setHandle(store, user('user-1'), 'ada-last');
+  assert.equal(refused.ok, false);
+  assert.equal(refused.status, 429);
+  assert.equal(refused.error, LIMITS.handle.error);
+  assert.ok(refused.retryAfter > 0);
+  assert.equal(store.state.profiles.get('user-1').handle, `ada-${LIMITS.handle.max - 1}`);
+});
+
+test('setHandle does not use up a change on a handle that fails the rules', async () => {
+  const store = createTestStore({ profiles: [{ id: 'user-1', handle: 'ada' }] });
+  for (let i = 0; i < LIMITS.handle.max + 2; i++) assert.equal((await setHandle(store, user('user-1'), 'admin')).status, 400);
+  assert.equal((await setHandle(store, user('user-1'), 'bo-two')).ok, true);
 });

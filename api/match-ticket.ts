@@ -3,6 +3,7 @@ import { requireUser } from '../server/auth.mjs';
 import { send } from '../server/http.mjs';
 import { makeTicket, ticketKey } from '../server/match-ticket.mjs';
 import { ensureProfile } from '../server/profiles.mjs';
+import { retryAfterHeader, takeSlot } from '../server/rate-limit.mjs';
 import { createStore } from '../server/store.mjs';
 import { serviceClient } from '../server/supabase.mjs';
 
@@ -21,8 +22,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   try {
     const auth = await requireUser(req, { url, anonKey });
     if (!('user' in auth)) return send(res, auth.status, { ok: false, error: auth.error });
+    const store = createStore(serviceClient({ url, serviceKey }));
+    const slot = await takeSlot(store, auth.user.id, 'match_ticket');
+    if (!slot.ok) return send(res, slot.status, { ok: false, error: slot.error }, retryAfterHeader(slot));
     // The name on the ticket is the profile's username, which also carries the 13 and up check.
-    const profile = await ensureProfile(createStore(serviceClient({ url, serviceKey })), auth.user);
+    const profile = await ensureProfile(store, auth.user);
     if (!profile.ok) return send(res, profile.status, { ok: false, error: profile.error });
     const key = ticketKey(serviceKey);
     const { ticket, exp } = makeTicket(key, { handle: profile.value.handle, userId: auth.user.id });

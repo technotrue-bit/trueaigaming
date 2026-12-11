@@ -100,6 +100,15 @@ if [ "$STATUS" != 0 ] || [ "$(echo "$RESULT" | tail -n 1)" != "game saves ok" ];
   exit 1
 fi
 
+# Rate limits: grants, counting and the window. The last line of output must be "rate limits ok".
+RESULT="$("$PSQL" -X -q -tA -v ON_ERROR_STOP=1 -f "$HERE/rate-limits-check.sql" 2>&1)"
+STATUS=$?
+echo "$RESULT" | tail -n 5
+if [ "$STATUS" != 0 ] || [ "$(echo "$RESULT" | tail -n 1)" != "rate limits ok" ]; then
+  echo "run-local.sh: the rate limits checks FAILED" >&2
+  exit 1
+fi
+
 # Concurrency. SESSIONS psql sessions run in parallel, wait for a shared start time, then each try ATTEMPTS inserts
 # for the same owner as the service role (the API is the only writer; authenticated has no insert grant). The caps are triggers that take a per-owner advisory lock, so the totals must be exact.
 SESSIONS=4
@@ -158,6 +167,28 @@ done
 OTHER="$(cat "$WORK"/session-*.err | grep -i 'error' | grep -vc 'pending_limit\|daily_limit')"
 if [ "$OTHER" != 0 ]; then echo "concurrency FAIL: $OTHER unexpected errors" >&2; cat "$WORK"/session-*.err | grep -i error | grep -v 'pending_limit\|daily_limit' | head >&2; FAILED=1; fi
 echo "concurrency refusals: $(cat "$WORK"/session-*.err | grep -c 'pending_limit') pending_limit, $(cat "$WORK"/session-*.err | grep -c 'daily_limit') daily_limit"
+
+# Rate limits under the same race: SESSIONS sessions each take ATTEMPTS uses at once, and exactly 7 may pass.
+for ((round = 1; round <= ROUNDS; round++)); do
+  owner="$(printf 'abcdef03-0000-0000-0000-%012d' "$round")"
+  "$PSQL" -X -q -v ON_ERROR_STOP=1 -c "insert into auth.users (id) values ('$owner');" >/dev/null
+  start="$("$PSQL" -X -tA -c "select to_char(clock_timestamp() + interval '1500 ms', 'YYYY-MM-DD HH24:MI:SS.US')")"
+  pids=()
+  for ((s = 1; s <= SESSIONS; s++)); do
+    file="$WORK/rate-$round-$s.sql"
+    {
+      echo "set role service_role;"
+      echo "select pg_sleep(greatest(0, extract(epoch from (timestamp '$start' - clock_timestamp()))));"
+      for ((i = 1; i <= ATTEMPTS; i++)); do echo "select take_rate_limit('$owner', 'thumbnail', 7, 3600);"; done
+    } >"$file"
+    "$PSQL" -X -q -f "$file" >/dev/null 2>"$WORK/rate-$round-$s.err" &
+    pids+=("$!")
+  done
+  wait "${pids[@]}"
+  check_count "round $round rate limit uses ($((SESSIONS * ATTEMPTS)) parallel attempts, max 7)" \
+    "select count(*) from rate_limit_hits where user_id = '$owner'" 7
+done
+if grep -qi error "$WORK"/rate-*.err; then echo "concurrency FAIL: rate limit errors" >&2; grep -i error "$WORK"/rate-*.err | head >&2; FAILED=1; fi
 
 if [ "$FAILED" != 0 ]; then echo "run-local.sh: the concurrency check FAILED" >&2; exit 1; fi
 echo "concurrency ok"

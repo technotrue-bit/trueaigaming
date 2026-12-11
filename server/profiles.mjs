@@ -4,6 +4,7 @@
 // { ok: false, status, error }. The handle and display name come from the user's own signup metadata, which
 // the user can write, so both are validated before anything is inserted.
 import { validateDisplayName, validateHandle } from '../src/shared/submission-rules.mjs';
+import { takeSlot } from './rate-limit.mjs';
 
 /**
  * @typedef {import('./store.mjs').Profile} Profile
@@ -13,7 +14,7 @@ import { validateDisplayName, validateHandle } from '../src/shared/submission-ru
 
 /**
  * @template T
- * @typedef {{ ok: true, value: T } | { ok: false, status: number, error: string }} ProfileResult
+ * @typedef {{ ok: true, value: T } | { ok: false, status: number, error: string, retryAfter?: number }} ProfileResult
  */
 
 /** @typedef {{ ok: true } | { ok: false, error: string }} RebuildResult */
@@ -66,7 +67,8 @@ export async function ensureProfile(store, user) {
 
 /**
  * Sets the signed-in user's handle. A user with no profile yet gets one, which is how someone whose signup
- * handle was refused chooses another.
+ * handle was refused chooses another. Each valid request uses one of the account's handle changes for the day
+ * (server/rate-limit.mjs), and a request past the limit returns 429 with retryAfter, changing nothing.
  * @param {Store} store
  * @param {AuthUser} user
  * @param {unknown} handle
@@ -75,6 +77,9 @@ export async function ensureProfile(store, user) {
 export async function setHandle(store, user, handle) {
   const checked = validateHandle(handle);
   if (!checked.ok) return { ok: false, status: 400, error: checked.error };
+
+  const slot = await takeSlot(store, user.id, 'handle');
+  if (!slot.ok) return slot;
 
   try {
     const existing = await store.getProfile(user.id);

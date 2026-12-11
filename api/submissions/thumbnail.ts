@@ -2,7 +2,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { put } from '@vercel/blob';
 import { requireVerified } from '../../server/auth.mjs';
 import { PayloadTooLarge, readBody, send } from '../../server/http.mjs';
+import { retryAfterHeader, takeSlot } from '../../server/rate-limit.mjs';
+import { createStore } from '../../server/store.mjs';
 import { checkThumbnail, MAX_THUMBNAIL_BYTES } from '../../server/submissions.mjs';
+import { serviceClient } from '../../server/supabase.mjs';
 
 /* Thin wrapper. The file checks live in server/submissions.mjs. This file is the only place that reads the environment. */
 
@@ -18,7 +21,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const anonKey = process.env.SUPABASE_ANON_KEY ?? '';
   // Thumbnails need a public Blob store. The store behind BLOB_READ_WRITE_TOKEN is private (feedback), so this one is separate.
   const blobToken = process.env.THUMBNAIL_BLOB_READ_WRITE_TOKEN ?? '';
-  if (!url || !anonKey || !blobToken) return send(res, 500, { ok: false, error: 'Server is not set up' });
+  // The service key is for the upload limit's count, which lives in the database.
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
+  if (!url || !anonKey || !blobToken || !serviceKey) return send(res, 500, { ok: false, error: 'Server is not set up' });
 
   try {
     const auth = await requireVerified(req, { url, anonKey });
@@ -34,6 +39,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
     const checked = checkThumbnail(bytes, req.headers['content-type'] ?? '');
     if (!checked.ok) return send(res, checked.status, { ok: false, error: checked.error });
+
+    // Counted only once the image passes, just before it is stored, so a wrong file does not use up the day's uploads.
+    const slot = await takeSlot(createStore(serviceClient({ url, serviceKey })), auth.user.id, 'thumbnail');
+    if (!slot.ok) return send(res, slot.status, { ok: false, error: slot.error }, retryAfterHeader(slot));
 
     // The owner's id stays out of the public path. addRandomSuffix keeps each upload's address unique.
     const blob = await put(`thumbnails/thumbnail.${checked.value.extension}`, bytes, {

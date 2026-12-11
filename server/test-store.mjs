@@ -13,9 +13,9 @@ import { randomUUID } from 'node:crypto';
  * @typedef {object} Seed
  * @property {Array<Partial<Profile> & Pick<Profile, 'id' | 'handle'>>} [profiles]
  * @property {Array<Partial<Submission> & Pick<Submission, 'id' | 'owner_id' | 'slug'>>} [submissions]
- * @property {{ insertSubmission?: unknown, updateSubmission?: unknown }} [failures] An error to throw from
+ * @property {{ insertSubmission?: unknown, updateSubmission?: unknown, takeRateLimit?: unknown }} [failures] An error to throw from
  *   insertSubmission, updateSubmission or updateSubmissionIf before anything changes, as the database does when a limit trigger or a
- *   check constraint fires. Tests may also set `store.failures` later.
+ *   check constraint fires, or from takeRateLimit. Tests may also set `store.failures` later.
  */
 
 /** A unique-key failure, with the same code Postgres gives. @param {string} table */
@@ -78,11 +78,11 @@ function oldestFirst(rows) {
 
 /**
  * @param {Seed} [seed]
- * @returns {Store & { state: { profiles: Map<string, Profile>, submissions: Map<string, Submission>, deletedAuthUsers: string[] }, failures: { insertSubmission?: unknown, updateSubmission?: unknown } }}
+ * @returns {Store & { state: { profiles: Map<string, Profile>, submissions: Map<string, Submission>, deletedAuthUsers: string[], rateHits: Map<string, number[]> }, failures: { insertSubmission?: unknown, updateSubmission?: unknown, takeRateLimit?: unknown } }}
  */
 export function createTestStore(seed = {}) {
-  /** @type {{ profiles: Map<string, Profile>, submissions: Map<string, Submission>, deletedAuthUsers: string[] }} */
-  const state = { profiles: new Map(), submissions: new Map(), deletedAuthUsers: [] };
+  /** @type {{ profiles: Map<string, Profile>, submissions: Map<string, Submission>, deletedAuthUsers: string[], rateHits: Map<string, number[]> }} */
+  const state = { profiles: new Map(), submissions: new Map(), deletedAuthUsers: [], rateHits: new Map() };
 
   for (const p of seed.profiles ?? []) {
     state.profiles.set(p.id, { display_name: '', is_admin: false, created_at: now(), ...p });
@@ -209,6 +209,20 @@ export function createTestStore(seed = {}) {
 
     async getSubmissionById(id) {
       return copyOrNull(state.submissions.get(id));
+    },
+
+    async takeRateLimit(userId, action, max, windowSeconds) {
+      // The same rule as take_rate_limit: uses older than the window drop out, and a refused use is not recorded.
+      if (failures.takeRateLimit !== undefined) throw failures.takeRateLimit;
+      const key = `${userId}:${action}`;
+      const nowMs = Date.now();
+      const recent = (state.rateHits.get(key) ?? []).filter((t) => t > nowMs - windowSeconds * 1000);
+      if (recent.length >= max) {
+        state.rateHits.set(key, recent);
+        return Math.max(1, Math.ceil((recent[0] + windowSeconds * 1000 - nowMs) / 1000));
+      }
+      state.rateHits.set(key, [...recent, nowMs]);
+      return 0;
     },
   };
 }
