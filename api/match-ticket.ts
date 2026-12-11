@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { requireUser } from '../server/auth.mjs';
 import { send } from '../server/http.mjs';
-import { makeTicket, ticketKey } from '../server/match-ticket.mjs';
+import { makeTicket, ticketKey, ticketSecret } from '../server/match-ticket.mjs';
 import { ensureProfile } from '../server/profiles.mjs';
 import { createStore } from '../server/store.mjs';
 import { serviceClient } from '../server/supabase.mjs';
@@ -24,7 +24,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // The name on the ticket is the profile's username, which also carries the 13 and up check.
     const profile = await ensureProfile(createStore(serviceClient({ url, serviceKey })), auth.user);
     if (!profile.ok) return send(res, profile.status, { ok: false, error: profile.error });
-    const key = ticketKey(serviceKey);
+    // MATCH_TICKET_SECRET when set, otherwise the service role key. A set but too short secret throws, so the reply is 500.
+    const key = ticketKey(ticketSecret(process.env.MATCH_TICKET_SECRET, serviceKey));
     const { ticket, exp } = makeTicket(key, { handle: profile.value.handle, userId: auth.user.id });
     return send(res, 200, { ok: true, ticket, exp, key: key.publicJwk });
   } catch (err) {

@@ -4,8 +4,10 @@
 // public key before showing the name. So the only names players see are real TrueAIGaming usernames, and the game
 // never sees a sign-in. Plain Node crypto, no dependencies.
 //
-// The signing key (ECDSA P-256) is worked out from an existing server secret, the Supabase service role key, so
-// there is no new secret to keep. It changes only if that key is changed, and then every ticket is simply renewed.
+// The signing key (ECDSA P-256) is worked out from MATCH_TICKET_SECRET, a secret used for nothing else, so it can be
+// changed without touching database access, and the other way round. Until that is set, it is worked out from the
+// Supabase service role key, as it was before. When the secret changes, every ticket is simply renewed: the play page
+// hands the game the new public key with each ticket.
 import { createECDH, createPrivateKey, hkdfSync, sign } from 'node:crypto';
 
 /** How long a ticket works. The play page asks for a new one well before. */
@@ -23,6 +25,27 @@ const N = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc63
 
 /** @param {Buffer} b */
 const b64u = (b) => b.toString('base64url');
+
+/**
+ * Shortest MATCH_TICKET_SECRET accepted. The public key is handed to every player, so the secret behind it must be too
+ * long to guess offline. `openssl rand -base64 48` gives 64 characters.
+ */
+export const MIN_TICKET_SECRET = 32;
+
+/**
+ * The secret the ticket key is worked out from: MATCH_TICKET_SECRET when it is set, otherwise the service role key. A
+ * MATCH_TICKET_SECRET that is set but too short throws, so a weak value is noticed rather than used or silently skipped.
+ * @param {string | undefined} dedicated MATCH_TICKET_SECRET.
+ * @param {string} serviceKey SUPABASE_SERVICE_ROLE_KEY.
+ * @returns {string}
+ */
+export function ticketSecret(dedicated, serviceKey) {
+  if (typeof dedicated === 'string' && dedicated !== '') {
+    if (dedicated.length < MIN_TICKET_SECRET) throw new Error(`MATCH_TICKET_SECRET must be at least ${MIN_TICKET_SECRET} characters`);
+    return dedicated;
+  }
+  return serviceKey;
+}
 
 /** @type {{ secret: string, key: TicketKey } | null} */
 let memo = null;

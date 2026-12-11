@@ -122,6 +122,7 @@ Players can sign in (Supabase) and submit games. Approved submissions are added 
 | `SUPABASE_ANON_KEY`           | server          | Supabase anon key, used by the API to check a signed-in user.                  |
 | `SUPABASE_SERVICE_ROLE_KEY`   | server, build   | Secret. Full database access, so it must never reach the browser.              |
 | `DEPLOY_HOOK_URL`             | server          | Secret. Vercel deploy hook the API calls to rebuild the site after an approval. |
+| `MATCH_TICKET_SECRET`         | server          | Secret, at least 32 characters (`openssl rand -base64 48`). Signs match tickets for online games. Until it is set, tickets are signed with a key worked out from `SUPABASE_SERVICE_ROLE_KEY`. Changing it is safe: tickets renew with the new key. |
 | `VITE_SUPABASE_URL`           | browser         | Same project URL, for the sign-in client.                                      |
 | `VITE_SUPABASE_ANON_KEY`      | browser         | Public anon key, for the sign-in client.                                       |
 | `BLOB_PUBLIC_HOST`            | server, build   | The Blob store's public host, such as `abc123.public.blob.vercel-storage.com`. **Set it before launch** (see below). |

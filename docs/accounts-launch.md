@@ -59,6 +59,7 @@ Add these to **Preview** first. Mark the secrets as Sensitive.
 | `SUPABASE_ANON_KEY`, `VITE_SUPABASE_ANON_KEY` | Supabase anon key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role key (Sensitive) |
 | `DEPLOY_HOOK_URL` | Deploy hook URL (Sensitive) |
+| `MATCH_TICKET_SECRET` | Output of `openssl rand -base64 48` (Sensitive). Signs online match tickets. |
 | `BLOB_PUBLIC_HOST` | Blob host, no `https://` |
 | `VITE_TURNSTILE_SITE_KEY` | Turnstile site key |
 | `SUBMISSIONS_ENABLED`, `VITE_SUBMISSIONS_ENABLED` | `true` |
