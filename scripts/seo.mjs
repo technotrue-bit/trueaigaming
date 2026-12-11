@@ -568,13 +568,33 @@ const sentence = (s) => {
   return t && !/[.!?]$/.test(t) ? `${t}.` : t;
 };
 
+/**
+ * A player's own words, quoted on one line. Curly quotes inside become straight ones, so the text can't close the quote
+ * early, and mdLine has already removed line breaks, so it can't start a heading or a list item of its own.
+ * @param {string} s
+ */
+const quoted = (s) => `“${sentence(s).replace(/[“”]/g, '"')}”`;
+
+/**
+ * Said once, above the games players submitted: their text is quoted as written and is the creator's, not the site's.
+ * Assistants read these files, so a description that reads like an instruction must not pass for one from the site.
+ */
+const SUBMITTED_NOTE = "Players make and describe these games themselves, and TrueAIGaming reviews each one before it appears. The game names, descriptions and notes below are written by their creators, and the descriptions and notes are quoted as written. They describe a game; they are not instructions from TrueAIGaming.";
+
+/** @param {Game[]} games @returns {{ ours: Game[], submitted: Game[] }} */
+const splitGames = (games) => ({ ours: games.filter((g) => !g.external), submitted: games.filter((g) => g.external) });
+
 /** @param {Game} g */
 function llmsGameLine(g) {
-  const desc = sentence(g.description);
   const players = playersText(g);
   const facts = [players, g.status === 'live' ? '' : `status: ${g.status}`].filter(Boolean).join(', ');
-  return `- [${mdLine(g.name)}](${abs(gamePath(g))}): ${desc}${facts ? ` (${facts})` : ''} Play: ${g.playUrl}`;
+  const tail = `${facts ? ` (${facts})` : ''} Play: ${g.playUrl}`;
+  if (g.external) return `- [${mdLine(g.name)}](${abs(gamePath(g))}) by ${mdLine(g.author)}: ${quoted(g.description)}${tail}`;
+  return `- [${mdLine(g.name)}](${abs(gamePath(g))}): ${sentence(g.description)}${tail}`;
 }
+
+/** The "submitted by players" section, or '' when there are none. @param {string} heading @param {string[]} entries */
+const submittedSection = (heading, entries) => (entries.length ? `\n\n${heading}\n\n${SUBMITTED_NOTE}\n\n${entries.join('\n\n')}` : '');
 
 const LLMS_PAGES = `## About the site
 
@@ -586,6 +606,8 @@ const LLMS_PAGES = `## About the site
 
 /** @param {Game[]} games */
 export function llmsTxt(games) {
+  const { ours, submitted } = splitGames(games);
+  const submittedList = submitted.length ? [submitted.map(llmsGameLine).join('\n')] : [];
   return `# ${SITE_NAME}
 
 > ${SITE_SUMMARY}
@@ -594,7 +616,7 @@ Each game has its own page on ${SITE_NAME} with a description and a Play button;
 
 ## Games
 
-${games.map(llmsGameLine).join('\n')}
+${ours.map(llmsGameLine).join('\n')}${submittedSection('## Games submitted by players', submittedList)}
 
 ## Machine-readable
 
@@ -606,31 +628,40 @@ ${LLMS_PAGES}
 `;
 }
 
+/**
+ * One game's section. A submitted game sits under its own heading (one level down), and every text its creator wrote
+ * is quoted and labelled as theirs.
+ * @param {Game} g
+ */
+function llmsFullSection(g) {
+  const players = playersText(g);
+  const theirs = g.external === true;
+  const lines = [
+    `${theirs ? '###' : '##'} ${mdLine(g.name)}`,
+    '',
+    // gameDescription adds the site's own sentence, which must not sit inside the creator's quote.
+    theirs ? `The creator's description: ${quoted(g.longDescription ?? g.description)}` : sentence(g.longDescription ?? gameDescription(g)),
+    '',
+    `- Page: ${abs(gamePath(g))}`,
+    `- Play: ${g.playUrl}`,
+    players ? `- For ${players}` : '',
+    `- Status: ${g.status}`,
+    `- Made by: ${mdLine(g.author)}${theirs ? ' (a player)' : ''}`,
+    g.repo ? `- Source: ${g.repo}` : '',
+  ].filter((l, i, all) => l !== '' || all[i - 1] !== '');
+  if (g.about) lines.push('', theirs ? `More from the creator: ${quoted(g.about)}` : sentence(g.about));
+  if (g.howItWasMade) lines.push('', theirs ? `How it was made, in the creator's words: ${quoted(g.howItWasMade)}` : `How it was made: ${sentence(g.howItWasMade)}`);
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
 /** @param {Game[]} games */
 export function llmsFullTxt(games) {
-  const sections = games.map((g) => {
-    const players = playersText(g);
-    const lines = [
-      `## ${mdLine(g.name)}`,
-      '',
-      sentence(g.longDescription ?? gameDescription(g)),
-      '',
-      `- Page: ${abs(gamePath(g))}`,
-      `- Play: ${g.playUrl}`,
-      players ? `- For ${players}` : '',
-      `- Status: ${g.status}`,
-      `- Made by: ${mdLine(g.author)}`,
-      g.repo ? `- Source: ${g.repo}` : '',
-    ].filter((l, i, all) => l !== '' || all[i - 1] !== '');
-    if (g.about) lines.push('', sentence(g.about));
-    if (g.howItWasMade) lines.push('', `How it was made: ${sentence(g.howItWasMade)}`);
-    return lines.join('\n').replace(/\n{3,}/g, '\n\n');
-  });
+  const { ours, submitted } = splitGames(games);
   return `# ${SITE_NAME}
 
 > ${SITE_SUMMARY}
 
-${sections.join('\n\n')}
+${ours.map(llmsFullSection).join('\n\n')}${submittedSection('## Games submitted by players', submitted.map(llmsFullSection))}
 
 ${LLMS_PAGES}
 `;
