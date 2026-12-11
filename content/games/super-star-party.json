@@ -1,0 +1,27 @@
+{
+  "media": [],
+  "howToPlay": [
+    "Choose how many people are playing, from 1 to 4. Computer players fill any empty seats.",
+    "Take turns racing around the board, collecting coins as you go.",
+    "Spend your coins to buy stars.",
+    "Every turn ends with a minigame, and the winner takes coins.",
+    "At the end, bonus stars are handed out. The player with the most stars wins."
+  ],
+  "controls": [],
+  "modesTitle": "Modes and minigames",
+  "modes": [
+    { "name": "Party board", "description": "The full board game for 1 to 4 players, with computer players in any empty seats." },
+    { "name": "Bumper Balls", "description": "Minigame" },
+    { "name": "Cake Dash", "description": "Minigame" },
+    { "name": "Memory Match", "description": "Minigame" },
+    { "name": "Pipe Puzzle", "description": "Minigame" }
+  ],
+  "characters": [],
+  "updates": [
+    {
+      "date": "2026-10-16",
+      "title": "Plays right on TrueAIGaming",
+      "notes": ["Super Star Party now plays full screen on TrueAIGaming, on phones and computers."]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "media": [],
+  "howToPlay": [
+    "Open your first squishy from its steamer box.",
+    "Learn to squish, pet, tickle, toss and hug it. It squashes right where your fingers press.",
+    "Bring out up to four squishies at once. While you hold one, the others play together, do little jobs and come up to be loved.",
+    "Found a baby squishy fast asleep? Keep it with a cookie, then play with it and teach it. A week later it grows up with the personality you gave it.",
+    "Earn 24 hats that wobble as your squishies bounce, and give them a bubble bath.",
+    "Collect all 72 squishies."
+  ],
+  "controls": [
+    {
+      "device": "Touch",
+      "items": [{ "input": "Press", "action": "Squish your squishy right where your fingers press" }],
+      "note": "Made for phones held upright. Everything stays on your device: no ads, no chat and no accounts."
+    }
+  ],
+  "modesTitle": "Places to play",
+  "modes": [
+    { "name": "Tea table", "description": "Where it all starts." },
+    { "name": "Sunny beach", "description": "Squishies swim past while you play." },
+    { "name": "Sailing boat", "description": "Out on the water with your squishies." },
+    { "name": "Cozy living room", "description": "A warm spot to play and nap." },
+    { "name": "Little City", "description": "Squishies walk the city street." },
+    { "name": "Squishy Island", "description": "" }
+  ],
+  "charactersTitle": "Squishies",
+  "characters": [
+    { "name": "Bao Buns", "description": "30 soft bao squishies to find." },
+    { "name": "Spooky squishies", "description": "36 spooky ones." },
+    { "name": "Halloween Specials", "description": "6 that only come in Spooky Boxes on Halloween." },
+    { "name": "Personalities", "description": "Bouncy, silly, sleepy, shy, musical or a little grumpy, and it shows in how they move, nap and play." },
+    { "name": "Finishes", "description": "Matte, shiny, glitter, glow and gold." }
+  ],
+  "updates": [
+    {
+      "date": "2026-11-06",
+      "title": "Seasons and holidays",
+      "notes": ["The game dresses up by the calendar: Halloween all October, cozy autumn from the fall equinox until winter, and sunny the rest of the year."]
+    },
+    {
+      "date": "2026-10-31",
+      "title": "Out of beta, with Spooky Boxes and bath time",
+      "notes": ["72 squishies and 24 hats to collect.", "Halloween Specials come in Spooky Boxes on Halloween.", "Give your squishies a bubble bath."]
+    },
+    {
+      "date": "2026-10-27",
+      "title": "Your squishies stay put",
+      "notes": ["Your squishies, babies and hats are kept on your device when you play on TrueAIGaming, even after Safari closes."]
+    },
+    {
+      "date": "2026-10-25",
+      "title": "Little City, personalities and baby squishies",
+      "notes": ["A new place to play: Little City.", "Every squishy has its own personality.", "Raise baby squishies into grown ups."]
+    }
+  ]
+}

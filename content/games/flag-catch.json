@@ -1,0 +1,54 @@
+{
+  "media": [],
+  "howToPlay": [
+    "Pick an animal and join a team of 8 to 64 against a rival team.",
+    "The island is split into three lands: your home, the middle and enemy land. Sneak into enemy land and grab a flag.",
+    "Carry the flag home while firecrackers, power ups and defenders try to stop you.",
+    "Play as a medic to plant respawn flags so your team gets back into the fight faster.",
+    "Earn points to open new worlds, from Home Isle all the way to a lava island."
+  ],
+  "controls": [
+    {
+      "device": "Phone",
+      "items": [
+        { "input": "Hold sideways", "action": "The standard layout: game and buttons on one screen" },
+        { "input": "DS mode", "action": "Hold the phone upright: the game on a top screen, the map and buttons on a bottom one" }
+      ]
+    }
+  ],
+  "modes": [
+    { "name": "Capture the flag", "description": "Two teams of 8 to 64, one island, and flags to bring home." },
+    { "name": "Hoard", "description": "Keep scoring until your team reaches the points target." },
+    { "name": "Playful", "description": "One flag a side, for a quicker and lighter match." },
+    { "name": "Online with friends", "description": "Sign in and share a room code to play with up to 7 friends. CPU animals fill the empty spots." },
+    { "name": "Quick match", "description": "Sign in and jump straight into an online match." },
+    { "name": "Daily challenge", "description": "A new challenge every day." }
+  ],
+  "charactersTitle": "Animals",
+  "characters": [
+    { "name": "Lion", "description": "Rides a quad bike." },
+    { "name": "Mammoth", "description": "Rides a skateboard." },
+    { "name": "Narwhal", "description": "" },
+    { "name": "Bat", "description": "" }
+  ],
+  "updates": [
+    {
+      "date": "2026-10-29",
+      "title": "Online matches",
+      "notes": [
+        "Play online with up to 7 friends using a room code, or jump into a quick match.",
+        "Players see only each other's usernames, with no chat."
+      ]
+    },
+    {
+      "date": "2026-10-25",
+      "title": "Saves to your account",
+      "notes": ["Signed in, your progress is kept in your TrueAIGaming account, so it follows you to other devices."]
+    },
+    {
+      "date": "2026-10-24",
+      "title": "Flag Catch arrives on TrueAIGaming",
+      "notes": ["DS mode lets you play with your phone held upright."]
+    }
+  ]
+}

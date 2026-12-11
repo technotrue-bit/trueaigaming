@@ -11,7 +11,7 @@
     "build": "tsc && tsc -p api && vite build",
     "typecheck": "tsc && tsc -p api",
     "preview": "vite preview",
-    "test": "node --test scripts/cloud-sync.test.mjs scripts/device-copy.test.mjs scripts/kofi.test.mjs scripts/site-copy.test.mjs scripts/cards.test.mjs scripts/submission-rules.test.mjs server/*.test.mjs scripts/published-games.test.mjs scripts/llms.test.mjs scripts/seasonal-card.test.mjs scripts/perf.test.mjs scripts/page-boot.test.mjs scripts/ga-id.test.mjs scripts/auth-messages.test.mjs",
+    "test": "node --test scripts/cloud-sync.test.mjs scripts/device-copy.test.mjs scripts/kofi.test.mjs scripts/site-copy.test.mjs scripts/cards.test.mjs scripts/submission-rules.test.mjs server/*.test.mjs scripts/published-games.test.mjs scripts/llms.test.mjs scripts/seasonal-card.test.mjs scripts/perf.test.mjs scripts/page-boot.test.mjs scripts/ga-id.test.mjs scripts/auth-messages.test.mjs scripts/game-details.test.mjs",
     "check": "npm run typecheck && npm test",
     "thumb": "node scripts/thumb.mjs"
   },
