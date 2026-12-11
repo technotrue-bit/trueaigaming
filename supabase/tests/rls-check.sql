@@ -241,6 +241,27 @@ begin
   perform t.eq('A updates own display_name', t.exec('authenticated', a, format($q$update profiles set display_name = 'New name' where id = %L$q$, a)), 1);
   perform t.eq('A cannot update B display_name', t.exec('authenticated', a, format($q$update profiles set display_name = 'Hacked' where id = %L$q$, b)), 0);
   perform t.eq('B display_name untouched', (select count(*) from profiles where id = b and display_name = 'User B'), 1);
+  -- 0004: the direct update is held to the display name rule. Hidden and direction characters, and spaces at either end,
+  -- are refused; emoji, accents and the zero-width joiner in emoji sequences are fine.
+  perform t.expect('A display_name with right-to-left override', 'authenticated', a,
+    format($q$update profiles set display_name = U&'\202Enimda' where id = %L$q$, a), '23514');
+  perform t.expect('A display_name with direction isolate', 'authenticated', a,
+    format($q$update profiles set display_name = U&'Ada\2067' where id = %L$q$, a), '23514');
+  perform t.expect('A display_name with zero-width space', 'authenticated', a,
+    format($q$update profiles set display_name = U&'Ad\200Ba' where id = %L$q$, a), '23514');
+  perform t.expect('A display_name with a line break', 'authenticated', a,
+    format($q$update profiles set display_name = E'Ada\nLovelace' where id = %L$q$, a), '23514');
+  perform t.expect('A display_name with a C1 control', 'authenticated', a,
+    format($q$update profiles set display_name = U&'Ada\0085' where id = %L$q$, a), '23514');
+  perform t.expect('A display_name with a byte-order mark', 'authenticated', a,
+    format($q$update profiles set display_name = U&'\FEFFAda' where id = %L$q$, a), '23514');
+  perform t.expect('A display_name with a leading space', 'authenticated', a,
+    format($q$update profiles set display_name = ' Ada' where id = %L$q$, a), '23514');
+  perform t.expect('service role held to it too', 'service_role', null,
+    format($q$update profiles set display_name = U&'\202Dx' where id = %L$q$, a), '23514');
+  perform t.eq('A display_name with emoji and accents', t.exec('authenticated', a,
+    format($q$update profiles set display_name = U&'Zo\00EB \+01F468\200D\+01F469\200D\+01F467' where id = %L$q$, a)), 1);
+  perform t.eq('A display_name back to New name', t.exec('authenticated', a, format($q$update profiles set display_name = 'New name' where id = %L$q$, a)), 1);
   perform t.expect('A handle update', 'authenticated', a, format($q$update profiles set handle = 'other' where id = %L$q$, a), '42501');
   perform t.expect('A is_admin update', 'authenticated', a, format($q$update profiles set is_admin = true where id = %L$q$, a), '42501');
   perform t.expect('A profile insert', 'authenticated', a, format($q$insert into profiles (id, handle) values (%L, 'zzz')$q$, gen_random_uuid()), '42501');
