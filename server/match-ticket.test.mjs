@@ -2,7 +2,7 @@
 // them (ECDSA P-256, SHA-256, over the ticket's body text). Run with `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TICKET_MS, makeTicket, ticketKey } from './match-ticket.mjs';
+import { MIN_TICKET_SECRET, TICKET_MS, makeTicket, ticketKey, ticketSecret } from './match-ticket.mjs';
 
 const SECRET = 'service-role-key-for-tests-0123456789';
 
@@ -51,4 +51,20 @@ test('the account tag is the same for one player, differs between players and is
   assert.notEqual(tag('user-1'), tag('user-2'));
   assert.equal(tag('user-1').includes('user'), false);
   assert.throws(() => makeTicket(key, { handle: '', userId: 'user-1' }), /username/);
+});
+
+test('ticketSecret uses MATCH_TICKET_SECRET when it is set, and the service role key until then', () => {
+  const dedicated = 'x'.repeat(MIN_TICKET_SECRET);
+  assert.equal(ticketSecret(dedicated, SECRET), dedicated);
+  assert.equal(ticketSecret(undefined, SECRET), SECRET);
+  assert.equal(ticketSecret('', SECRET), SECRET);
+});
+
+test('ticketSecret refuses a MATCH_TICKET_SECRET that is too short, rather than use it or fall back', () => {
+  assert.throws(() => ticketSecret('x'.repeat(MIN_TICKET_SECRET - 1), SECRET), /at least 32 characters/);
+});
+
+test('a dedicated secret gives a different ticket key from the service role key', () => {
+  const dedicated = 'match-ticket-secret-for-tests-0123456789';
+  assert.notDeepEqual(ticketKey(ticketSecret(dedicated, SECRET)).publicJwk, ticketKey(ticketSecret(undefined, SECRET)).publicJwk);
 });
