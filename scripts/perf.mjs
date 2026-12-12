@@ -20,13 +20,27 @@ export function gtagHtml(opts = {}) {
   const later = opts.waitForGame
     ? `setTimeout(load, 6000);`
     : `addEventListener('load', function () { (window.requestIdleCallback || function (f) { setTimeout(f, 200); })(load, { timeout: 2500 }); });`;
+  // A play page loaded as a live preview behind a game page (window.__tagPreview, set in play.html) starts the tag only
+  // when the player presses Play ("tag:golive"), so a preview is never counted as a visit.
+  const open = opts.waitForGame
+    ? `(function () {
+        function start() {
+      gtag('js', new Date());
+      gtag('config', '${GA_ID}');`
+    : `gtag('js', new Date());
+      gtag('config', '${GA_ID}');
+      (function () {`;
+  const close = opts.waitForGame
+    ? `}
+        if (window.__tagPreview) addEventListener('tag:golive', start, { once: true });
+        else start();
+      })();`
+    : `})();`;
   return `<!-- Google tag (gtag.js), loaded after the page is idle or on first touch -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', '${GA_ID}');
-      (function () {
+      ${open}
         var started = false;
         var events = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
         function load() {
@@ -40,7 +54,7 @@ export function gtagHtml(opts = {}) {
         }
         window.__tagLoadGtag = load;
         ${opts.waitForGame ? '' : `events.forEach(function (e) { addEventListener(e, load, { capture: true, passive: true }); });\n        `}${later}
-      })();
+      ${close}
     </script>`;
 }
 

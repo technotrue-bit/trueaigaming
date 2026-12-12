@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { join, resolve } from 'node:path';
 import { GA_ID, gtagHtml, thumbVariantPath } from './perf.mjs';
 import { GTAG_HTML, cardImgPriority } from './seo.mjs';
@@ -26,6 +27,33 @@ test('the home snippet loads on first touch or when idle; the play page waits fo
   assert.ok(!/addEventListener\(e, load/.test(play));
   assert.match(play, /setTimeout\(load, 6000\)/);
   assert.match(play, /window\.__tagLoadGtag = load/);
+});
+
+test('a play page running as a live preview starts the tag only when Play is pressed', () => {
+  const code = gtagHtml({ waitForGame: true }).replace(/^[\s\S]*?<script>/, '').replace(/<\/script>[\s\S]*$/, '');
+  /** Runs the snippet against a stand-in window; returns it and its event listeners. */
+  const run = (/** @type {boolean} */ preview) => {
+    /** @type {Record<string, Function>} */
+    const listeners = {};
+    const win = {
+      __tagPreview: preview,
+      addEventListener: (/** @type {string} */ type, /** @type {Function} */ fn) => (listeners[type] = fn),
+      removeEventListener() {},
+      setTimeout() {},
+      document: { createElement: () => ({}), head: { appendChild() {} } },
+    };
+    vm.runInNewContext(code, Object.assign(win, { window: win }));
+    return { win: /** @type {any} */ (win), listeners };
+  };
+  const normal = run(false);
+  assert.ok(normal.win.dataLayer.some((/** @type {any} */ a) => a[0] === 'config'));
+  assert.equal(typeof normal.win.__tagLoadGtag, 'function');
+  const quiet = run(true);
+  assert.equal(quiet.win.dataLayer.length, 0, 'nothing is sent while the game only plays behind its page');
+  assert.equal(quiet.win.__tagLoadGtag, undefined);
+  quiet.listeners['tag:golive']();
+  assert.ok(quiet.win.dataLayer.some((/** @type {any} */ a) => a[0] === 'config'));
+  assert.equal(typeof quiet.win.__tagLoadGtag, 'function');
 });
 
 test('index.html and play.html use the shared snippet marker', () => {

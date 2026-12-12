@@ -11,6 +11,14 @@
         history.replaceState(null, '', location.pathname + location.search);
       }
     </script>
+    <script>
+      // ?preview=1 inside a frame on this site: the game page is showing this game as a live background. Stay quiet
+      // (no controls, no analytics) until the player presses Play there and the page sends "tag:go".
+      if (window.top !== window && new URLSearchParams(location.search).get('preview') === '1') {
+        window.__tagPreview = true;
+        document.documentElement.classList.add('is-preview');
+      }
+    </script>
     <!--__GTAG__-->
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#000000" />

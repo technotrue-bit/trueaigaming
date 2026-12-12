@@ -202,6 +202,61 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted && currentGame) playStart = performance.now();
 });
 
+/* ---------- Live preview ----------
+   A game page can show this page in a frame behind it while the visitor reads (?preview=1, see play.html and
+   wireLivePreview in game-page.ts). Until the visitor presses Play there, the game loads and sits on its first screen
+   with no controls and nothing counted. "tag:go" from the game page makes it a normal visit; "tag:stop" (they went back
+   to the page) ends the visit and hides the controls again. The back button asks the game page to step back instead of
+   leaving. */
+const preview = (window as { __tagPreview?: boolean }).__tagPreview === true;
+/** When this became a real visit: page start for a normal visit, the press of Play for a live preview. */
+let liveAt: number | null = preview ? null : 0;
+let pendingReady: (() => void) | null = null;
+
+function fromGamePage(event: MessageEvent): boolean {
+  return preview && event.source === window.parent && event.origin === location.origin;
+}
+
+function goLive(game: Game): void {
+  if (liveAt !== null) return;
+  liveAt = performance.now();
+  // Starts the Google tag (perf.mjs) and Vercel analytics (analytics.ts) the first time; later times do nothing.
+  window.dispatchEvent(new Event('tag:golive'));
+  root.classList.remove('is-preview');
+  const ready = pendingReady;
+  pendingReady = null;
+  ready?.();
+  startSession(game);
+  scheduleMeasure();
+  wake();
+  frameWrap.querySelector('iframe')?.focus();
+}
+
+function stopLive(): void {
+  if (liveAt === null) return;
+  liveAt = null;
+  if (currentGame && playStart) {
+    trackEvent('game_session_ended', { game_id: currentGame.id, seconds_played: Math.round((performance.now() - playStart) / 1000) });
+  }
+  playStart = 0;
+  root.classList.add('is-preview');
+}
+
+function wirePreview(game: Game): void {
+  window.addEventListener('message', (event: MessageEvent) => {
+    if (!fromGamePage(event)) return;
+    const type = (event.data as { type?: unknown } | null)?.type;
+    if (type === 'tag:go') goLive(game);
+    else if (type === 'tag:stop') stopLive();
+  });
+  hud.querySelector<HTMLAnchorElement>('a.hud-btn[href="/"]')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    window.parent.postMessage({ type: 'tag:exit' }, location.origin);
+  });
+  // The game page may have sent "tag:go" before this module loaded (Play pressed very early): it asks again on load.
+  window.parent.postMessage({ type: 'tag:preview-ready' }, location.origin);
+}
+
 /* ---------- Load the game ---------- */
 function showMessage(heading: string, message: string): void {
   title.textContent = heading;
@@ -221,16 +276,24 @@ function watchGameReady(game: Game, frame: HTMLIFrameElement): void {
     const msg = event.data as { type?: unknown; game?: unknown; ms?: unknown; warm?: unknown } | null;
     if (!msg || msg.type !== 'tag:game-ready' || msg.game !== game.id) return;
     sent = true;
-    const ms = typeof msg.ms === 'number' && Number.isFinite(msg.ms) && msg.ms >= 0 ? Math.min(60000, Math.round(msg.ms / 10) * 10) : -1;
-    trackEvent('game_ready', {
-      game_id: game.id,
-      ms,
-      total_ms: Math.min(60000, Math.round(performance.now() / 10) * 10),
-      warm: msg.warm === true,
-      device: matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop',
-    });
-    // The game has its line to itself until now; the Google tag can load.
-    (window as { __tagLoadGtag?: () => void }).__tagLoadGtag?.();
+    // In a game page's preview, its first screen is up: the page can show it playing now.
+    if (preview) window.parent.postMessage({ type: 'tag:preview-shown' }, location.origin);
+    const report = () => {
+      const ms = typeof msg.ms === 'number' && Number.isFinite(msg.ms) && msg.ms >= 0 ? Math.min(60000, Math.round(msg.ms / 10) * 10) : -1;
+      trackEvent('game_ready', {
+        game_id: game.id,
+        ms,
+        // For a live preview this is the wait after pressing Play, which is 0 when the game was ready first.
+        total_ms: Math.min(60000, Math.round((performance.now() - (liveAt ?? 0)) / 10) * 10),
+        warm: msg.warm === true,
+        preloaded: preview,
+        device: matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop',
+      });
+      // The game has its line to itself until now; the Google tag can load.
+      (window as { __tagLoadGtag?: () => void }).__tagLoadGtag?.();
+    };
+    if (liveAt === null) pendingReady = report;
+    else report();
   });
 }
 
@@ -292,7 +355,8 @@ async function loadGame(): Promise<void> {
     if (frame !== early) frameWrap.replaceChildren(frame);
     replayEarlyMessages();
     measure();
-    startSession(game);
+    if (preview) wirePreview(game);
+    else startSession(game);
   }
 }
 
