@@ -159,3 +159,29 @@ test('cardMenu shows modes and characters as a tap-to-open menu', () => {
   const plain = gamePageHtml(base, parseDetails({ modes: [{ name: 'Beach', description: 'Sunny.' }] }, 'Demo'));
   assert.ok(!plain.includes('gp-menu'), 'without cardMenu the cards stay as they were');
 });
+
+test('cardsInAbout tucks modes and characters into About as a teaser', () => {
+  const details = parseDetails(
+    {
+      cardMenu: true,
+      cardsInAbout: true,
+      modesTitle: 'Modes to play',
+      charactersTitle: 'Animals to try',
+      modes: [{ name: 'Conquest', description: 'Hold the line.' }],
+      characters: [{ name: 'Jet Raven', description: 'A stealth jet.' }],
+    },
+    'Demo',
+  );
+  assert.equal(details.cardsInAbout, true);
+  const html = gamePageHtml({ ...base, about: 'A game about flags.' }, details);
+  const about = html.slice(html.indexOf('<section class="gp-section" id="about">'), html.indexOf('</section>', html.indexOf('id="about"')));
+  assert.ok(about.indexOf('<p>A game about flags.</p>') < about.indexOf('<h3>Modes to play</h3>'), 'the teaser follows the About text');
+  assert.ok(about.indexOf('<h3>Modes to play</h3>') < about.indexOf('<h3>Animals to try</h3>'));
+  assert.ok(about.includes('<h4>Conquest</h4>') && about.includes('<h4>Jet Raven</h4>'), 'card names sit under the subheadings');
+  assert.ok(!html.includes('id="modes"') && !html.includes('id="characters"'), 'no separate modes or characters sections');
+  assert.ok(!html.includes('href="#modes"') && !html.includes('href="#characters"'), 'and no tabs for them');
+  const noAbout = gamePageHtml(base, details);
+  assert.ok(noAbout.includes('id="modes"'), 'with no About text the sections stay where they were');
+  const off = gamePageHtml({ ...base, about: 'A game about flags.' }, parseDetails({ modes: [{ name: 'Beach' }] }, 'Demo'));
+  assert.ok(off.includes('id="modes"') && off.includes('<h3>Beach</h3>'), 'without cardsInAbout nothing moves');
+});

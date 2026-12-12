@@ -291,7 +291,8 @@
   text-transform: uppercase;
   color: var(--text);
 }
-.gp-section h3 {
+.gp-section h3,
+.gp-card h4 {
   margin: 1rem 0 0.35rem;
   font-size: 1rem;
   color: var(--text);
@@ -374,7 +375,8 @@
   border: 1px solid rgb(255 43 214 / 0.3);
   border-radius: 12px;
 }
-.gp-card h3 {
+.gp-card h3,
+.gp-card h4 {
   margin: 0 0 0.2rem;
 }
 .gp-card p {
@@ -434,7 +436,8 @@ summary.gp-menu-head {
 summary.gp-menu-head::-webkit-details-marker {
   display: none;
 }
-summary.gp-menu-head:hover h3 {
+summary.gp-menu-head:hover h3,
+summary.gp-menu-head:hover h4 {
   color: var(--cyan);
 }
 .gp-menu-head .gp-card-art {
@@ -443,7 +446,8 @@ summary.gp-menu-head:hover h3 {
   border-radius: 10px;
   font-size: 1.3rem;
 }
-.gp-menu-head h3 {
+.gp-menu-head h3,
+.gp-menu-head h4 {
   flex: 1;
   min-width: 0;
   margin: 0;
