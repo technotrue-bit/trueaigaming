@@ -15,7 +15,9 @@ declare global {
  */
 bootPage({
   setup() {
-    inject();
+    // A play page running as a game page's live preview is not a visit until the player presses Play.
+    if ((window as { __tagPreview?: boolean }).__tagPreview) addEventListener('tag:golive', () => inject(), { once: true });
+    else inject();
   },
   onError() {
     // Analytics must not blank Terms or Privacy.

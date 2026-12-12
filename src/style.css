@@ -647,6 +647,11 @@ a {
 .hud.is-idle {
   opacity: 0.2;
 }
+/* Live preview behind a game page (play.html ?preview=1): the controls come in when the visitor presses Play. Hidden,
+   not removed, so the game's area doesn't change size at that moment. */
+.is-preview .hud {
+  visibility: hidden;
+}
 .hud:hover,
 .hud:focus-within {
   opacity: 0.9;
