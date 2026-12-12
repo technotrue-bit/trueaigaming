@@ -23,6 +23,7 @@
       ]
     }
   ],
+  "cardMenu": true,
   "modes": [
     { "name": "Capture the flag", "description": "Raid rival land, grab their flags and race them home before time runs out. Teams of 8 to 128 a side." },
     { "name": "Conquest", "description": "Up to 128 a side fight over 5 control points. Hold them to score: first to 1,000 points wins, or lead by 400 for a full minute. Build rocket towers, and a medic can revive you." },
