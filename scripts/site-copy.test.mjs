@@ -12,7 +12,7 @@ const footer = (/** @type {string} */ html) => html.match(/<footer class="footer
 const SUPABASE_ORIGIN = 'https://ycajnupfbiushygycclf.supabase.co';
 const BLOB_HOST = 'https://*.public.blob.vercel-storage.com';
 const TURNSTILE = 'https://challenges.cloudflare.com';
-const FRAME_SRC = `https://super-star-party.vercel.app https://*.vercel.app ${TURNSTILE}`;
+const FRAME_SRC = `'self' https://super-star-party.vercel.app https://*.vercel.app ${TURNSTILE}`;
 // Google Analytics 4 (gtag.js): the loader, its inline config snippet, and where it sends hits.
 const GTM = 'https://www.googletagmanager.com';
 const GA_CONNECT = `https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com ${GTM}`;
@@ -24,7 +24,8 @@ const EXPECTED_CSP = [
   "style-src 'self' 'unsafe-inline'",
   `script-src 'self' 'unsafe-inline' ${GTM} ${TURNSTILE}`,
   `frame-src ${FRAME_SRC}`,
-  "frame-ancestors 'none'",
+  // 'self': a game's page loads its play page in a frame so Play opens instantly. No other site may frame it.
+  "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'none'",
   "object-src 'none'",

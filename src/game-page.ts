@@ -85,6 +85,8 @@ function wireLivePreview(): void {
   let frame: HTMLIFrameElement | null = null;
   let idleTimer = 0;
   let playing = false;
+  /** The play page in the frame has loaded and said so. Until then Play just opens the play page as before. */
+  let ready = false;
   let launchTimer = 0;
 
   const send = (type: string) => frame?.contentWindow?.postMessage({ type }, location.origin);
@@ -102,6 +104,7 @@ function wireLivePreview(): void {
     if (playing || !live) return;
     live.remove();
     live = frame = null;
+    ready = false;
   }
 
   function create(): void {
@@ -161,7 +164,7 @@ function wireLivePreview(): void {
   }
 
   play.addEventListener('click', (event) => {
-    if (!live || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!live || !ready || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     enter();
   });
@@ -171,7 +174,7 @@ function wireLivePreview(): void {
     // The game's back button: step back through history, so the address goes back too (popstate does the rest).
     if (type === 'tag:exit' && playing) history.back();
     // The play page finished loading after Play was pressed: tell it again.
-    else if (type === 'tag:preview-ready' && playing) send('tag:go');
+    else if (type === 'tag:preview-ready') ready = true;
   });
   window.addEventListener('popstate', () => {
     if (playing) leave();
