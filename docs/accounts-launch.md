@@ -7,7 +7,9 @@ owner's to do. Nothing here goes live until step 7.
 ## 1. Supabase (sign-in and database)
 
 1. Create a project at supabase.com (free plan). Pick a US East region. Save the database password somewhere safe.
-2. **SQL Editor:** paste and run `supabase/migrations/0001_accounts_submissions.sql`.
+2. **SQL Editor:** paste and run each file in `supabase/migrations/`, in name order: `0001_accounts_submissions.sql`,
+   `0002_game_saves.sql`, then `0003_rate_limits.sql` (per-account limits on image uploads, handle changes and match
+   tickets). A later migration added to that folder is run the same way, once.
 3. **Authentication → URL Configuration:**
    - Site URL: `https://trueaigaming.com`
    - Redirect URLs: `https://trueaigaming.com/account`, plus `https://*-true-team2.vercel.app/account` so preview builds can be tested.
