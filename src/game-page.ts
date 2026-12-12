@@ -53,8 +53,8 @@ function wireMenus(): void {
 }
 
 /**
- * Live preview: on a hosted game's page, the game itself loads and plays behind the page (its first screen, silent and
- * not counted as a visit), and pressing Play brings it forward to fill the window, already loaded. The address changes
+ * Live preview: on a hosted game's page, the game itself loads out of sight while the page is read (silent and not
+ * counted as a visit), and pressing Play opens it out of the big picture to fill the window, already loaded. The address changes
  * to the play page's, so a refresh or a shared link still lands in the game, and Back (the browser's or the game's
  * back button) returns to this page with the game still behind it.
  *
@@ -89,32 +89,36 @@ function wireLivePreview(): void {
 
   const send = (type: string) => frame?.contentWindow?.postMessage({ type }, location.origin);
 
+  /** A clip-path that shows only the part of the window over the element, with its rounded corners. */
+  function windowOn(el: Element | null): string {
+    const r = el?.getBoundingClientRect();
+    if (!r || r.width <= 0) return 'inset(50% round 0)';
+    const t = Math.max(0, r.top), l = Math.max(0, r.left);
+    const b = Math.max(0, innerHeight - r.bottom), rt = Math.max(0, innerWidth - r.right);
+    return `inset(${t}px ${rt}px ${b}px ${l}px round ${parseFloat(getComputedStyle(el!).borderRadius) || 0}px)`;
+  }
+
   function drop(): void {
     if (playing || !live) return;
     live.remove();
     live = frame = null;
-    body.classList.remove('has-live');
   }
 
   function create(): void {
     if (live) return;
     frame = document.createElement('iframe');
     frame.src = previewUrl.pathname + previewUrl.search;
-    frame.title = `${document.querySelector('.gp-title')?.textContent ?? 'Game'} (playing behind this page)`;
+    frame.title = `${document.querySelector('.gp-title')?.textContent ?? 'Game'} (loading for Play)`;
     // No autoplay here: the game stays silent behind the page. Its sound starts with the first tap inside it.
     frame.setAttribute('allow', 'fullscreen; gamepad; clipboard-write; accelerometer; gyroscope; screen-wake-lock; web-share; xr-spatial-tracking');
     frame.setAttribute('allowfullscreen', '');
     frame.tabIndex = -1;
     frame.inert = true;
-    const shade = document.createElement('div');
-    shade.className = 'gp-live-shade';
     live = document.createElement('div');
     live.className = 'gp-live';
     live.setAttribute('aria-hidden', 'true');
-    live.append(frame, shade);
-    frame.addEventListener('load', () => live?.classList.add('is-shown'), { once: true });
+    live.append(frame);
     body.append(live);
-    body.classList.add('has-live');
     idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
   }
 
@@ -122,8 +126,12 @@ function wireLivePreview(): void {
     if (!live || !frame || playing) return;
     playing = true;
     clearTimeout(idleTimer);
-    live.classList.add('is-shown');
     live.removeAttribute('aria-hidden');
+    // Open the game out of the big picture (the gallery), or out of the Play button where there is none.
+    live.style.setProperty('--from', windowOn(document.querySelector('.gp-stage') ?? play));
+    body.classList.add('is-arming');
+    void live.offsetWidth; // apply the starting window before animating from it
+    body.classList.remove('is-arming');
     body.classList.add('is-launching');
     history.pushState({ tagPlay: true }, '', playUrl.pathname + playUrl.search);
     send('tag:go');
@@ -145,6 +153,8 @@ function wireLivePreview(): void {
     frame.inert = true;
     frame.tabIndex = -1;
     live.setAttribute('aria-hidden', 'true');
+    // Close back down onto the big picture, then the game hides again.
+    live.style.setProperty('--from', windowOn(document.querySelector('.gp-stage') ?? play));
     body.classList.remove('is-playing', 'is-launching');
     play?.focus({ preventScroll: true });
     idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);

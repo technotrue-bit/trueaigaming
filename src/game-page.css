@@ -574,27 +574,22 @@ summary.gp-menu-head:hover h4 {
   padding-left: 1.1rem;
 }
 
-/* ---------- Live preview: the game playing behind its own page (wireLivePreview in game-page.ts) ----------
-   The game sits behind the page like a big screen, a little smaller than the window and dimmed. Pressing Play brings it
-   forward to fill the window while the page lifts away, and the visitor is in the game that already loaded. Only
-   transform and opacity animate, so a phone keeps it smooth with the game running. */
+/* ---------- Live preview: the game loads out of sight while the page is read (wireLivePreview in game-page.ts) ----------
+   Nothing shows until Play. Then the game, already loaded and the size of the window, opens out of the big picture to
+   fill the screen while the page fades, and the visitor is in it. The game never resizes: only its visible part
+   (clip-path) and opacity animate, so a phone keeps it smooth. */
 .gp-live {
+  --from: inset(0);
   position: fixed;
   inset: 0;
-  z-index: -1;
-  overflow: hidden;
+  z-index: 100;
+  visibility: hidden;
   pointer-events: none;
-  opacity: 0;
-  transform: scale(0.92);
-  border-radius: 28px;
   background: #000;
+  clip-path: var(--from);
   transition:
-    opacity 0.6s ease,
-    transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1),
-    border-radius 0.55s ease;
-}
-.gp-live.is-shown {
-  opacity: 1;
+    clip-path 0.5s cubic-bezier(0.3, 0.7, 0.2, 1),
+    visibility 0s linear 0.5s;
 }
 .gp-live iframe {
   display: block;
@@ -602,48 +597,30 @@ summary.gp-menu-head:hover h4 {
   height: 100%;
   border: 0;
 }
-.gp-live-shade {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(rgb(11 2 33 / 0.35), rgb(11 2 33 / 0.75)),
-    radial-gradient(ellipse 70% 60% at 50% 40%, transparent, rgb(11 2 33 / 0.6));
-  transition: opacity 0.45s ease;
-}
-/* The hero panel lets the game show through a little more while it plays behind. */
-.has-live .gp-game {
-  background: rgb(22 5 54 / 0.72);
-}
-
-/* Play pressed: the page lifts toward the viewer and fades while the game comes forward to fill the window. */
-.has-live > :not(.gp-live) {
+.is-launching .gp-live {
+  visibility: visible;
+  clip-path: inset(0 round 0);
   transition:
-    opacity 0.4s ease,
-    transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    clip-path 0.5s cubic-bezier(0.3, 0.7, 0.2, 1),
+    visibility 0s;
+}
+/* Play pressed: set the starting window on the big picture without animating, then open it out. */
+.is-arming .gp-live {
+  visibility: visible;
+  transition: none;
+}
+body > :not(.gp-live) {
+  transition: opacity 0.35s ease;
 }
 .is-launching > :not(.gp-live) {
   opacity: 0;
-  transform: scale(1.08);
   pointer-events: none;
-}
-.is-launching .gp-live {
-  z-index: 100;
-  opacity: 1;
-  transform: none;
-  border-radius: 0;
-}
-.is-launching .gp-live-shade {
-  opacity: 0;
 }
 .is-playing {
   overflow: hidden;
 }
 .is-playing .gp-live {
   pointer-events: auto;
-}
-.is-playing .gp-live-shade {
-  visibility: hidden;
 }
 .is-playing > :not(.gp-live) {
   visibility: hidden;
