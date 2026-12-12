@@ -1,5 +1,12 @@
 {
-  "media": [],
+  "media": [
+    { "type": "image", "src": "/media/flag-catch/jet-raven.webp", "alt": "Flag Pop gameplay: the Jet Raven flies low over a snowy Christmas island and the sea", "caption": "Jet Raven, the new stealth jet" },
+    { "type": "image", "src": "/media/flag-catch/tank-turtle.webp", "alt": "Flag Pop gameplay: the Tank Turtle in its green sniper tank", "caption": "Tank Turtle, the new sniper tank" },
+    { "type": "image", "src": "/media/flag-catch/dozer-mammoth.webp", "alt": "Flag Pop gameplay: the Dozer Mammoth driving a yellow bulldozer", "caption": "Dozer Mammoth, the new bulldozer" },
+    { "type": "image", "src": "/media/flag-catch/heli-axolotl.webp", "alt": "Flag Pop gameplay: the Heli Axolotl medic helicopter hovering by the shore", "caption": "Heli Axolotl, the new medic helicopter" },
+    { "type": "image", "src": "/media/flag-catch/conquest.webp", "alt": "Flag Pop gameplay: a Conquest match with towers, helicopters and a bulldozer", "caption": "Conquest: hold zones in battles up to 128 a side" },
+    { "type": "image", "src": "/media/flag-catch/jet-raven-cockpit.webp", "alt": "Flag Pop gameplay: flying the Jet Raven with its boost, loop, roll, minigun and missile buttons", "caption": "Flying: boost, barrel roll, loop and lock-on missiles" }
+  ],
   "howToPlay": [
     "Pick an animal and join a team of 8 to 64 against a rival team.",
     "The island is split into three lands: your home, the middle and enemy land. Sneak into enemy land and grab a flag.",
@@ -32,6 +39,19 @@
     { "name": "Bat", "description": "" }
   ],
   "updates": [
+    {
+      "date": "2026-12-12",
+      "title": "Flag Pop 1.0",
+      "notes": [
+        "Flag Catch is now Flag Pop.",
+        "New rides: the Jet Raven stealth jet, the Tank Turtle sniper tank, the Dozer Mammoth bulldozer and the Heli Axolotl medic helicopter.",
+        "Planes boost, barrel roll and loop, and helicopters hover, land and blow up dust.",
+        "New modes: Conquest with up to 128 a side, Horde defense and Team Deathmatch.",
+        "Photo mode, a Collection book, hats, trails and dances to earn, and a coach for your first match.",
+        "A living world: weather, day and night, water that ripples under low flyers, tire tracks in mud and snow, and Christmas decorations.",
+        "Smarter bots, a top 5 lineup after each match, and a bigger map in DS mode."
+      ]
+    },
     {
       "date": "2026-10-29",
       "title": "Online matches",
