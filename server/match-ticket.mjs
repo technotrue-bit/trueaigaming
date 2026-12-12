@@ -4,11 +4,16 @@
 // public key before showing the name. So the only names players see are real TrueAIGaming usernames, and the game
 // never sees a sign-in. Plain Node crypto, no dependencies.
 //
+// Every phone in a room is shown every ticket, so a ticket on its own could be copied and shown again by someone else.
+// The game therefore makes a key for each visit and hands the play page its public half; the ticket then names that
+// key (version 2, "k"), and the game signs what it says in a room with the private half, which never leaves the page.
+// A copied ticket is no use without it. A request without a key (an older game) still gets a version 1 ticket.
+//
 // The signing key (ECDSA P-256) is worked out from MATCH_TICKET_SECRET, a secret used for nothing else, so it can be
 // changed without touching database access, and the other way round. Until that is set, it is worked out from the
 // Supabase service role key, as it was before. When the secret changes, every ticket is simply renewed: the play page
 // hands the game the new public key with each ticket.
-import { createECDH, createPrivateKey, hkdfSync, sign } from 'node:crypto';
+import { createECDH, createPrivateKey, createPublicKey, hkdfSync, sign } from 'node:crypto';
 
 /** How long a ticket works. The play page asks for a new one well before. */
 export const TICKET_MS = 6 * 3600 * 1000;
@@ -74,19 +79,44 @@ export function ticketKey(secret) {
   return key;
 }
 
+/** One coordinate of a P-256 point: 32 bytes, base64url without padding. */
+const COORD = /^[A-Za-z0-9_-]{43}$/;
+
+/**
+ * The game's public key for this visit, as the play page passes it (`x.y`, the point's coordinates in base64url), or
+ * null when there is none or it isn't a P-256 public key.
+ * @param {unknown} raw
+ * @returns {{ x: string, y: string } | null}
+ */
+export function holderKey(raw) {
+  if (typeof raw !== 'string' || raw.length > 100) return null;
+  const parts = raw.split('.');
+  if (parts.length !== 2 || !COORD.test(parts[0]) || !COORD.test(parts[1])) return null;
+  const [x, y] = parts;
+  try {
+    // Throws for a point that isn't on the curve.
+    createPublicKey({ key: { kty: 'EC', crv: 'P-256', x, y }, format: 'jwk' });
+  } catch {
+    return null;
+  }
+  return { x, y };
+}
+
 /**
  * A ticket for one player: `body.signature`, both base64url. The body holds the username (h), a short tag for the
- * account (u, so a room can spot the same player twice without learning the account id) and when it runs out (e).
+ * account (u, so a room can spot the same player twice without learning the account id), when it runs out (e) and,
+ * given the game's key for this visit (see holderKey), that key (k, version 2), so only that page can use it.
  * @param {TicketKey} key
- * @param {{ handle: string, userId: string }} who
+ * @param {{ handle: string, userId: string, holder?: { x: string, y: string } | null }} who
  * @param {number} [now]
  * @returns {{ ticket: string, exp: number }}
  */
-export function makeTicket(key, { handle, userId }, now = Date.now()) {
+export function makeTicket(key, { handle, userId, holder = null }, now = Date.now()) {
   if (typeof handle !== 'string' || !handle) throw new Error('A username is needed for a match ticket');
   const exp = now + TICKET_MS;
   const u = b64u(Buffer.from(hkdfSync('sha256', key.tagKey, '', userId, 9)));
-  const body = b64u(Buffer.from(JSON.stringify({ v: 1, h: handle, u, e: exp })));
+  const data = holder ? { v: 2, h: handle, u, e: exp, k: { x: holder.x, y: holder.y } } : { v: 1, h: handle, u, e: exp };
+  const body = b64u(Buffer.from(JSON.stringify(data)));
   const signature = sign('sha256', Buffer.from(body), { key: key.privateKey, dsaEncoding: 'ieee-p1363' });
   return { ticket: `${body}.${b64u(signature)}`, exp };
 }
