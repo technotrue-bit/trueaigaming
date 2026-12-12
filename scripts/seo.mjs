@@ -391,10 +391,19 @@ function gameJsonLd(g, details = null) {
   return jsonLd(game);
 }
 
+/**
+ * One list tucked into About: a dropdown tab (closed at first) with the list's title and how many it holds, opening
+ * to the cards. @param {string} title @param {import('./game-details.mjs').Card[]} items @param {boolean} menu
+ */
+export function aboutDrop(title, items, menu) {
+  return `<details class="gp-drop"><summary class="gp-drop-head"><h3>${esc(title)}</h3><span class="gp-drop-count">${items.length}</span><span class="gp-menu-chev" aria-hidden="true"></span></summary><div class="gp-drop-body">${cardsHtml(items, '', menu, 4)}</div></details>`;
+}
+
 /** The About section: the game's own description, then how it was made. @param {Game} g */
-export function aboutHtml(g) {
+export function aboutHtml(g, extra = '') {
   const sections = [];
   if (g.about) sections.push(`<h2>About ${esc(g.name)}</h2>\n          <p>${esc(g.about)}</p>`);
+  if (g.about && extra) sections.push(extra);
   if (g.howItWasMade) sections.push(`<h3>How it was made</h3>\n          <p>${esc(g.howItWasMade)}</p>`);
   return sections.join('\n          ');
 }
@@ -432,20 +441,35 @@ export function gamePageHtml(g, details = loadDetails(g.id, g.name)) {
 
   /** @type {{ id: string, label: string, body: string }[]} */
   const sections = [];
-  const about = aboutHtml(g) || `<h2>About ${esc(g.name)}</h2>\n          <p>${esc(gameDescription(g))}</p>`;
+  // A game can tuck its modes and characters into About (as a teaser under its text) instead of giving each a section.
+  const inAbout = !!(details?.cardsInAbout && g.about);
+  const tucked =
+    inAbout && details
+      ? [
+          details.modes.length ? aboutDrop(details.modesTitle, details.modes, details.cardMenu) : '',
+          details.characters.length ? aboutDrop(details.charactersTitle, details.characters, details.cardMenu) : '',
+        ]
+          .filter(Boolean)
+          .join('\n          ')
+      : '';
+  const about = aboutHtml(g, tucked) || `<h2>About ${esc(g.name)}</h2>\n          <p>${esc(gameDescription(g))}</p>`;
   sections.push({ id: 'about', label: 'About', body: about });
   if (details) {
     sections.push(
       { id: 'how-to-play', label: 'How to play', body: `<h2>How to play</h2>\n          ${howToPlayHtml(details.howToPlay)}` },
       { id: 'controls', label: 'Controls', body: `<h2>Controls</h2>\n          ${controlsHtml(details.controls)}` },
-      { id: 'modes', label: details.modesTitle, body: `<h2>${esc(details.modesTitle)}</h2>\n          ${cardsHtml(details.modes, 'Details on each mode are on their way.')}` },
-      {
-        id: 'characters',
-        label: details.charactersTitle,
-        body: `<h2>${esc(details.charactersTitle)}</h2>\n          ${cardsHtml(details.characters, 'Meet the characters soon.')}`,
-      },
-      { id: 'updates', label: "What's new", body: `<h2>What's new</h2>\n          ${updatesHtml(details.updates)}` },
     );
+    if (!inAbout) {
+      sections.push(
+        { id: 'modes', label: details.modesTitle, body: `<h2>${esc(details.modesTitle)}</h2>\n          ${cardsHtml(details.modes, 'Details on each mode are on their way.', details.cardMenu)}` },
+        {
+          id: 'characters',
+          label: details.charactersTitle,
+          body: `<h2>${esc(details.charactersTitle)}</h2>\n          ${cardsHtml(details.characters, 'Meet the characters soon.', details.cardMenu)}`,
+        },
+      );
+    }
+    sections.push({ id: 'updates', label: "What's new", body: `<h2>What's new</h2>\n          ${updatesHtml(details.updates)}` });
   }
   const tabs =
     sections.length > 1

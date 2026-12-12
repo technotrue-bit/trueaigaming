@@ -8,7 +8,7 @@
     { "type": "image", "src": "/media/flag-catch/jet-raven-cockpit.webp", "alt": "Flag Pop gameplay: flying the Jet Raven with its boost, loop, roll, minigun and missile buttons", "caption": "Flying: boost, barrel roll, loop and lock-on missiles" }
   ],
   "howToPlay": [
-    "Pick an animal and join a team of 8 to 64 against a rival team.",
+    "Pick an animal and join a team of 8 to 128 against a rival team.",
     "The island is split into three lands: your home, the middle and enemy land. Sneak into enemy land and grab a flag.",
     "Carry the flag home while firecrackers, power ups and defenders try to stop you.",
     "Play as a medic to plant respawn flags so your team gets back into the fight faster.",
@@ -23,20 +23,38 @@
       ]
     }
   ],
+  "cardMenu": true,
+  "cardsInAbout": true,
+  "modesTitle": "Modes to play",
   "modes": [
-    { "name": "Capture the flag", "description": "Two teams of 8 to 64, one island, and flags to bring home." },
-    { "name": "Hoard", "description": "Keep scoring until your team reaches the points target." },
-    { "name": "Playful", "description": "One flag a side, for a quicker and lighter match." },
-    { "name": "Online with friends", "description": "Sign in and share a room code to play with up to 7 friends. CPU animals fill the empty spots." },
-    { "name": "Quick match", "description": "Sign in and jump straight into an online match." },
-    { "name": "Daily challenge", "description": "A new challenge every day." }
+    { "name": "Capture the flag", "description": "The classic. Sneak into rival land, grab a flag and race it home." },
+    { "name": "Conquest", "description": "A huge battle over control points, up to 128 a side. Can your team hold the line?" },
+    { "name": "Horde", "description": "Wave after wave is coming for your flag. How long can your team last?" },
+    { "name": "Team Deathmatch", "description": "No flags, just popping. The team with the most knockouts wins." },
+    { "name": "Hoard", "description": "Steal every flag you can and stack them at home." },
+    { "name": "Playful", "description": "A wild one-flag chase. Keep playing to find it." },
+    { "name": "Online with friends", "description": "Share a room code and play together." },
+    { "name": "Quick match", "description": "Jump straight into an online game." },
+    { "name": "Daily challenge", "description": "A new match every day, the same for everyone. Can you clear it?" }
   ],
-  "charactersTitle": "Animals",
+  "charactersTitle": "Animals to try",
   "characters": [
-    { "name": "Lion", "description": "Rides a quad bike." },
-    { "name": "Mammoth", "description": "Rides a skateboard." },
-    { "name": "Narwhal", "description": "" },
-    { "name": "Bat", "description": "" }
+    { "name": "Rally Lion", "description": "An all-rounder with a roar your rivals will feel." },
+    { "name": "Turbo Wolf", "description": "The fastest car on the island." },
+    { "name": "Dozer Mammoth", "description": "A bulldozer that shrugs off shots." },
+    { "name": "Heli Axolotl", "description": "The medic helicopter that brings your team back." },
+    { "name": "Surf Penguin", "description": "Owns the ice and the waves." },
+    { "name": "Ski Croc", "description": "Dives under fire and pops up where you least expect." },
+    { "name": "Moto Bird", "description": "Sharp turns and big hops." },
+    { "name": "Sky Eagle", "description": "Rules the sky with bombs away." },
+    { "name": "Jet Shark", "description": "Nothing is faster in the water." },
+    { "name": "Bowl Goldfish", "description": "Small, quick and full of surprises." },
+    { "name": "Dash Panther", "description": "Razor sharp turns on land." },
+    { "name": "Glide Fish", "description": "Brings a few little friends along." },
+    { "name": "Pogo Frog", "description": "Giant pogo jumps." },
+    { "name": "Night Bat", "description": "The fastest flyer, if you can handle it." },
+    { "name": "Jet Raven", "description": "A stealth jet with a surprise or two." },
+    { "name": "Tank Turtle", "description": "A sniper tank that hits from far away." }
   ],
   "updates": [
     {
@@ -63,12 +81,16 @@
     {
       "date": "2026-10-25",
       "title": "Saves to your account",
-      "notes": ["Signed in, your progress is kept in your TrueAIGaming account, so it follows you to other devices."]
+      "notes": [
+        "Signed in, your progress is kept in your TrueAIGaming account, so it follows you to other devices."
+      ]
     },
     {
       "date": "2026-10-24",
       "title": "Flag Catch arrives on TrueAIGaming",
-      "notes": ["DS mode lets you play with your phone held upright."]
+      "notes": [
+        "DS mode lets you play with your phone held upright."
+      ]
     }
   ]
 }

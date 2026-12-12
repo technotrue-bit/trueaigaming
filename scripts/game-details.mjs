@@ -21,6 +21,9 @@ export const DETAILS_DIR = resolve(import.meta.dirname, '..', 'content', 'games'
  * @property {Card[]} modes
  * @property {string} charactersTitle
  * @property {Card[]} characters
+ * @property {boolean} cardMenu Modes and characters as a menu: names only, each opening to its details on a tap.
+ * @property {boolean} cardsInAbout Modes and characters sit inside the About section, under its text, instead of in
+ *   sections of their own.
  * @property {Update[]} updates Newest first.
  */
 
@@ -98,6 +101,8 @@ export function parseDetails(data, gameName) {
     modes: cards(d.modes),
     charactersTitle: str(d.charactersTitle) ?? 'Characters',
     characters: cards(d.characters),
+    cardMenu: d.cardMenu === true,
+    cardsInAbout: d.cardsInAbout === true,
     updates,
   };
 }
@@ -173,16 +178,35 @@ export function controlsHtml(groups) {
     .join('')}</div>`;
 }
 
-/** A card per mode or character; a missing picture gets the first letter on a coloured tile. @param {Card[]} items @param {string} empty */
-export function cardsHtml(items, empty) {
+/**
+ * A card per mode or character; a missing picture gets the first letter on a coloured tile. As a menu, each card shows
+ * only its picture and name and opens to its description on a tap (a native <details>, so it works without script);
+ * the page script shows the Open all button that opens or closes every card in the list at once.
+ * @param {Card[]} items @param {string} empty @param {boolean} [menu] @param {3 | 4} [level] heading level of each
+ *   card's name: 4 when the list sits under a heading inside another section
+ */
+export function cardsHtml(items, empty, menu = false, level = 3) {
   if (!items.length) return placeholder(empty);
+  const h = `h${level}`;
+  const art = (/** @type {Card} */ c, /** @type {number} */ i) =>
+    c.image
+      ? `<img class="gp-card-art" src="${esc(c.image)}" alt="" loading="lazy" decoding="async" />`
+      : `<span class="gp-card-art gp-card-letter gp-hue-${i % 4}" aria-hidden="true">${esc([...c.name][0].toUpperCase())}</span>`;
+  if (menu) {
+    const opens = items.some((c) => c.description);
+    const all = opens ? `<button class="btn btn-ghost gp-menu-all" type="button" aria-expanded="false" hidden>Open all</button>` : '';
+    return `${all}<ul class="gp-cards gp-menu">${items
+      .map((c, i) => {
+        const head = `${art(c, i)}<${h}>${esc(c.name)}</${h}>`;
+        if (!c.description) return `<li class="gp-card gp-menu-item"><div class="gp-menu-head">${head}</div></li>`;
+        return `<li class="gp-menu-row"><details class="gp-card gp-menu-item"><summary class="gp-menu-head">${head}<span class="gp-menu-chev" aria-hidden="true"></span></summary><p>${esc(c.description)}</p></details></li>`;
+      })
+      .join('')}</ul>`;
+  }
   return `<ul class="gp-cards">${items
     .map((c, i) => {
-      const art = c.image
-        ? `<img class="gp-card-art" src="${esc(c.image)}" alt="" loading="lazy" decoding="async" />`
-        : `<span class="gp-card-art gp-card-letter gp-hue-${i % 4}" aria-hidden="true">${esc([...c.name][0].toUpperCase())}</span>`;
       const desc = c.description ? `<p>${esc(c.description)}</p>` : '';
-      return `<li class="gp-card">${art}<div><h3>${esc(c.name)}</h3>${desc}</div></li>`;
+      return `<li class="gp-card">${art(c, i)}<div><${h}>${esc(c.name)}</${h}>${desc}</div></li>`;
     })
     .join('')}</ul>`;
 }

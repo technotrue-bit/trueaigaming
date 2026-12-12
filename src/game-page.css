@@ -291,7 +291,8 @@
   text-transform: uppercase;
   color: var(--text);
 }
-.gp-section h3 {
+.gp-section h3,
+.gp-card h4 {
   margin: 1rem 0 0.35rem;
   font-size: 1rem;
   color: var(--text);
@@ -374,7 +375,8 @@
   border: 1px solid rgb(255 43 214 / 0.3);
   border-radius: 12px;
 }
-.gp-card h3 {
+.gp-card h3,
+.gp-card h4 {
   margin: 0 0 0.2rem;
 }
 .gp-card p {
@@ -393,6 +395,136 @@
   place-items: center;
   font: 900 1.6rem/1 var(--font-display);
   color: var(--bg);
+}
+/* Modes and characters as a menu: names only, each opening to its details on a tap. */
+.gp-menu-all {
+  margin: 0 0 0.75rem;
+  min-height: 40px;
+  padding: 0.4rem 1rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  background: none;
+  font-family: inherit;
+}
+.gp-menu {
+  align-items: start;
+}
+.gp-menu-row {
+  display: block;
+}
+.gp-menu-item {
+  display: block;
+  padding: 0;
+}
+.gp-menu-item[open] {
+  border-color: var(--cyan);
+  box-shadow: 0 0 14px rgb(41 243 255 / 0.25);
+}
+.gp-menu-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+}
+summary.gp-menu-head {
+  list-style: none;
+  cursor: pointer;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+summary.gp-menu-head::-webkit-details-marker {
+  display: none;
+}
+summary.gp-menu-head:hover h3,
+summary.gp-menu-head:hover h4 {
+  color: var(--cyan);
+}
+.gp-menu-head .gp-card-art {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 1.3rem;
+}
+.gp-menu-head h3,
+.gp-menu-head h4 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.gp-menu-chev {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.25rem;
+  border-right: 2px solid var(--cyan);
+  border-bottom: 2px solid var(--cyan);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.2s;
+}
+.gp-menu-item[open] .gp-menu-chev {
+  transform: rotate(225deg) translateY(-2px);
+}
+.gp-menu-item > p {
+  margin: 0;
+  padding: 0 0.85rem 0.85rem calc(0.75rem + 44px + 0.75rem);
+  font-size: 0.95rem;
+}
+@media (width <= 420px) {
+  .gp-menu-item > p {
+    padding-left: 0.85rem;
+  }
+}
+
+/* A list tucked into About: one dropdown tab, closed until tapped. */
+.gp-drop {
+  margin: 1rem 0 0;
+  border: 1px solid rgba(41, 243, 255, 0.35);
+  border-radius: 12px;
+  background: rgba(11, 2, 33, 0.6);
+}
+.gp-drop[open] {
+  border-color: var(--cyan);
+  box-shadow: 0 0 14px rgba(41, 243, 255, 0.25);
+}
+.gp-drop-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.gp-drop-head::-webkit-details-marker {
+  display: none;
+}
+.gp-drop-head h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.gp-drop-head:hover h3 {
+  color: var(--cyan);
+}
+.gp-drop-count {
+  flex: none;
+  min-width: 2rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid rgba(41, 243, 255, 0.5);
+  border-radius: 999px;
+  color: var(--cyan);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-align: center;
+}
+.gp-drop[open] > .gp-drop-head .gp-menu-chev {
+  transform: rotate(225deg) translateY(-2px);
+}
+.gp-drop-body {
+  padding: 0 1rem 1rem;
 }
 .gp-hue-0 {
   background: var(--yellow);
