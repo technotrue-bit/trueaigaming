@@ -394,6 +394,84 @@
   font: 900 1.6rem/1 var(--font-display);
   color: var(--bg);
 }
+/* Modes and characters as a menu: names only, each opening to its details on a tap. */
+.gp-menu-all {
+  margin: 0 0 0.75rem;
+  min-height: 40px;
+  padding: 0.4rem 1rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  background: none;
+  font-family: inherit;
+}
+.gp-menu {
+  align-items: start;
+}
+.gp-menu-row {
+  display: block;
+}
+.gp-menu-item {
+  display: block;
+  padding: 0;
+}
+.gp-menu-item[open] {
+  border-color: var(--cyan);
+  box-shadow: 0 0 14px rgb(41 243 255 / 0.25);
+}
+.gp-menu-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+}
+summary.gp-menu-head {
+  list-style: none;
+  cursor: pointer;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+summary.gp-menu-head::-webkit-details-marker {
+  display: none;
+}
+summary.gp-menu-head:hover h3 {
+  color: var(--cyan);
+}
+.gp-menu-head .gp-card-art {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 1.3rem;
+}
+.gp-menu-head h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.gp-menu-chev {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.25rem;
+  border-right: 2px solid var(--cyan);
+  border-bottom: 2px solid var(--cyan);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.2s;
+}
+.gp-menu-item[open] .gp-menu-chev {
+  transform: rotate(225deg) translateY(-2px);
+}
+.gp-menu-item > p {
+  margin: 0;
+  padding: 0 0.85rem 0.85rem calc(0.75rem + 44px + 0.75rem);
+  font-size: 0.95rem;
+}
+@media (width <= 420px) {
+  .gp-menu-item > p {
+    padding-left: 0.85rem;
+  }
+}
+
 .gp-hue-0 {
   background: var(--yellow);
 }

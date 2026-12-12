@@ -23,20 +23,36 @@
       ]
     }
   ],
+  "cardMenu": true,
   "modes": [
-    { "name": "Capture the flag", "description": "Two teams of 8 to 64, one island, and flags to bring home." },
-    { "name": "Hoard", "description": "Keep scoring until your team reaches the points target." },
-    { "name": "Playful", "description": "One flag a side, for a quicker and lighter match." },
+    { "name": "Capture the flag", "description": "Raid rival land, grab their flags and race them home before time runs out. Teams of 8 to 128 a side." },
+    { "name": "Conquest", "description": "Up to 128 a side fight over 5 control points. Hold them to score: first to 1,000 points wins, or lead by 400 for a full minute. Build rocket towers, and a medic can revive you." },
+    { "name": "Horde", "description": "Team up to defend your flag against up to 50 waves of foes, with 10 hearts and double damage." },
+    { "name": "Team Deathmatch", "description": "Pop as many rivals as you can. The team with the most knockouts after 10 minutes wins." },
+    { "name": "Hoard", "description": "Steal enemy flags and stack them at home. First team to 1,000 points wins." },
+    { "name": "Playful", "description": "A fast one-flag chase with nonstop steals. Opens once you've earned 3,850 points." },
     { "name": "Online with friends", "description": "Sign in and share a room code to play with up to 7 friends. CPU animals fill the empty spots." },
     { "name": "Quick match", "description": "Sign in and jump straight into an online match." },
-    { "name": "Daily challenge", "description": "A new challenge every day." }
+    { "name": "Daily challenge", "description": "One match a day, the same for every player, with a goal to clear for bonus points." }
   ],
   "charactersTitle": "Animals",
   "characters": [
-    { "name": "Lion", "description": "Rides a quad bike." },
-    { "name": "Mammoth", "description": "Rides a skateboard." },
-    { "name": "Narwhal", "description": "" },
-    { "name": "Bat", "description": "" }
+    { "name": "Rally Lion", "description": "An all-rounder with a confetti shotgun and a roar that stuns rivals and pumps up your team. Open from the start." },
+    { "name": "Turbo Wolf", "description": "The fastest car, with a rapid-fire confetti SMG. Open from the start." },
+    { "name": "Dozer Mammoth", "description": "The toughest rider: 4 hearts, a bulldozer blade that blocks shots, a stunning ram and a trunk cannon. Open from the start." },
+    { "name": "Heli Axolotl", "description": "The only medic. Its helicopter heals with a beam, plants respawn flags and revives knocked-out rides. Open from the start." },
+    { "name": "Surf Penguin", "description": "A swift swimmer that grips the ice and chains hops on land. Opens at 100 points." },
+    { "name": "Ski Croc", "description": "A tough swimmer that dives under fire and bursts across land in hops. Opens at 250 points." },
+    { "name": "Moto Bird", "description": "Sharp turns and big hops. Opens at 450 points." },
+    { "name": "Sky Eagle", "description": "A flyer that drops bombs and sprays confetti. Opens at 700 points." },
+    { "name": "Jet Shark", "description": "The fastest in the water, chaining hops to cross land. Opens at 1,350 points." },
+    { "name": "Bowl Goldfish", "description": "A nimble swimmer in a bowl, with double hops that boost it on land. Opens at 1,750 points." },
+    { "name": "Dash Panther", "description": "Fast on land with razor sharp turns. Opens at 2,200 points." },
+    { "name": "Glide Fish", "description": "Dives into water for a double speed boost and calls 3 mini-fish rocket escorts. Opens at 2,700 points." },
+    { "name": "Pogo Frog", "description": "Giant pogo jumps, dives and huge hop boosts. Opens at 3,250 points." },
+    { "name": "Night Bat", "description": "The fastest flyer, but fragile. Opens at 3,850 points." },
+    { "name": "Jet Raven", "description": "A stealth jet with a confetti minigun and a lock-on missile. Opens at 4,500 points." },
+    { "name": "Tank Turtle", "description": "4 hearts: stops to snipe, with a close-in gun, a smoke screen and anti-air missiles. Opens at 5,200 points." }
   ],
   "updates": [
     {

@@ -438,11 +438,11 @@ export function gamePageHtml(g, details = loadDetails(g.id, g.name)) {
     sections.push(
       { id: 'how-to-play', label: 'How to play', body: `<h2>How to play</h2>\n          ${howToPlayHtml(details.howToPlay)}` },
       { id: 'controls', label: 'Controls', body: `<h2>Controls</h2>\n          ${controlsHtml(details.controls)}` },
-      { id: 'modes', label: details.modesTitle, body: `<h2>${esc(details.modesTitle)}</h2>\n          ${cardsHtml(details.modes, 'Details on each mode are on their way.')}` },
+      { id: 'modes', label: details.modesTitle, body: `<h2>${esc(details.modesTitle)}</h2>\n          ${cardsHtml(details.modes, 'Details on each mode are on their way.', details.cardMenu)}` },
       {
         id: 'characters',
         label: details.charactersTitle,
-        body: `<h2>${esc(details.charactersTitle)}</h2>\n          ${cardsHtml(details.characters, 'Meet the characters soon.')}`,
+        body: `<h2>${esc(details.charactersTitle)}</h2>\n          ${cardsHtml(details.characters, 'Meet the characters soon.', details.cardMenu)}`,
       },
       { id: 'updates', label: "What's new", body: `<h2>What's new</h2>\n          ${updatesHtml(details.updates)}` },
     );

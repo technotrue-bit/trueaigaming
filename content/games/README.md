@@ -21,6 +21,7 @@ community submission) shows only its picture and About.
   "controls": [{ "device": "Keyboard", "items": [{ "input": "WASD", "action": "Move" }], "note": "Optional line under the list." }],
   "modesTitle": "Modes",           // optional heading, e.g. "Places to play"
   "modes": [{ "name": "Hoard", "description": "Play to a points target.", "image": "/media/flag-catch/hoard.webp" }],
+  "cardMenu": true,                // optional: show modes and characters as a tap-to-open menu (names only until tapped)
   "charactersTitle": "Characters", // optional heading, e.g. "Animals"
   "characters": [{ "name": "Lion", "description": "Rides a quad bike.", "image": "/media/flag-catch/lion.webp" }],
   // Newest first on the page, whatever the order here. Dates are YYYY-MM-DD.

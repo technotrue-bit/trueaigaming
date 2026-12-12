@@ -135,3 +135,27 @@ test('the Play button and facts sit at the top of the page', () => {
   assert.ok(html.includes('<li>1–8 players</li><li>Free</li><li>Runs in your browser</li><li>Online with friends</li><li>★ Daily challenge</li><li>Saves to your account</li>'));
   assert.ok(html.includes('<p class="gp-by">By Tester</p>'));
 });
+
+test('cardMenu shows modes and characters as a tap-to-open menu', () => {
+  const details = parseDetails(
+    {
+      cardMenu: true,
+      modes: [{ name: 'Conquest', description: 'Hold <5> points.' }, { name: 'Daily' }],
+      characters: [{ name: 'Jet Raven', description: 'A stealth jet.' }],
+    },
+    'Demo',
+  );
+  assert.equal(details.cardMenu, true);
+  const html = gamePageHtml(base, details);
+  assert.ok(html.includes('<ul class="gp-cards gp-menu">'));
+  assert.ok(
+    html.includes(
+      '<details class="gp-card gp-menu-item"><summary class="gp-menu-head"><span class="gp-card-art gp-card-letter gp-hue-0" aria-hidden="true">C</span><h3>Conquest</h3><span class="gp-menu-chev" aria-hidden="true"></span></summary><p>Hold &lt;5&gt; points.</p></details>',
+    ),
+  );
+  assert.ok(html.includes('<li class="gp-card gp-menu-item"><div class="gp-menu-head">'), 'a card with nothing to open is a plain row');
+  assert.equal(html.split('class="btn btn-ghost gp-menu-all"').length - 1, 2, 'one Open all button per list');
+  assert.ok(html.includes('aria-expanded="false" hidden>Open all</button>'), 'Open all waits for the page script');
+  const plain = gamePageHtml(base, parseDetails({ modes: [{ name: 'Beach', description: 'Sunny.' }] }, 'Demo'));
+  assert.ok(!plain.includes('gp-menu'), 'without cardMenu the cards stay as they were');
+});

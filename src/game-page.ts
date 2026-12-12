@@ -27,6 +27,31 @@ function wireGallery(): void {
   });
 }
 
+/**
+ * Menu lists (modes and characters, when the game's content asks for a menu): each card opens on its own as a native
+ * <details>; the Open all button above a list opens every card in it, or closes them all once they are all open.
+ */
+function wireMenus(): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.gp-menu-all')) {
+    const list = button.nextElementSibling;
+    if (!list?.classList.contains('gp-menu')) continue;
+    const items = [...list.querySelectorAll<HTMLDetailsElement>('details.gp-menu-item')];
+    const sync = () => {
+      const allOpen = items.every((d) => d.open);
+      button.textContent = allOpen ? 'Close all' : 'Open all';
+      button.setAttribute('aria-expanded', String(allOpen));
+    };
+    button.addEventListener('click', () => {
+      const open = !items.every((d) => d.open);
+      for (const d of items) d.open = open;
+      sync();
+    });
+    for (const d of items) d.addEventListener('toggle', sync);
+    button.hidden = false;
+    sync();
+  }
+}
+
 bootPage({
   bind: [
     () =>
@@ -34,9 +59,10 @@ bootPage({
         currentGame: () => document.body.dataset.game,
       }),
     () => trackShares(() => document.body.dataset.game),
+    wireMenus,
   ],
   setup: wireGallery,
   onError() {
-    // Feedback, share tracking and the gallery must not blank a static game page.
+    // Feedback, share tracking, the gallery and the menus must not blank a static game page.
   },
 });
