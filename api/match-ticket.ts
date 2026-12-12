@@ -1,14 +1,15 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { requireUser } from '../server/auth.mjs';
 import { send } from '../server/http.mjs';
-import { makeTicket, ticketKey, ticketSecret } from '../server/match-ticket.mjs';
+import { holderKey, makeTicket, ticketKey, ticketSecret } from '../server/match-ticket.mjs';
 import { ensureProfile } from '../server/profiles.mjs';
 import { retryAfterHeader, takeSlot } from '../server/rate-limit.mjs';
 import { createStore } from '../server/store.mjs';
 import { serviceClient } from '../server/supabase.mjs';
 
 /* Thin wrapper. A signed-in player's match ticket for online games (server/match-ticket.mjs), with the key games check
-   it with. This file is the only place that reads the environment. */
+   it with. `?k=x.y` is the game's own public key for this visit, which the ticket then names (version 2). This file is
+   the only place that reads the environment. */
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (req.method !== 'GET') return send(res, 405, { ok: false, error: 'Method not allowed' }, { Allow: 'GET' });
@@ -30,7 +31,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (!profile.ok) return send(res, profile.status, { ok: false, error: profile.error });
     // MATCH_TICKET_SECRET when set, otherwise the service role key. A set but too short secret throws, so the reply is 500.
     const key = ticketKey(ticketSecret(process.env.MATCH_TICKET_SECRET, serviceKey));
-    const { ticket, exp } = makeTicket(key, { handle: profile.value.handle, userId: auth.user.id });
+    // Without a key (an older game), or with one that isn't a P-256 key, the ticket is version 1 as before.
+    const holder = holderKey(new URL(req.url ?? '/', 'http://localhost').searchParams.get('k'));
+    const { ticket, exp } = makeTicket(key, { handle: profile.value.handle, userId: auth.user.id, holder });
     return send(res, 200, { ok: true, ticket, exp, key: key.publicJwk });
   } catch (err) {
     console.error('match-ticket: request failed', err);

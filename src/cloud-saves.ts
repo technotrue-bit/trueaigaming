@@ -109,6 +109,13 @@ function startDeviceCopy(game: Game, frame: HTMLIFrameElement): void {
   });
 }
 
+/** The game's public key ({ x, y }, base64url P-256 coordinates) as /api/match-ticket takes it ("x.y"), or null. */
+export function holderParam(pk: unknown): string | null {
+  const k = pk as { x?: unknown; y?: unknown } | null;
+  const coord = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v);
+  return k && typeof k === 'object' && coord(k.x) && coord(k.y) ? `${k.x}.${k.y}` : null;
+}
+
 /** A new ticket this long before the old one runs out, so a long play session never meets an expired one. */
 const TICKET_REFRESH_MS = 3 * 3600 * 1000;
 
@@ -122,6 +129,8 @@ function startOnline(game: Game, frame: HTMLIFrameElement): void {
   const origin = new URL(game.playUrl).origin;
   const post = (data: object) => frame.contentWindow?.postMessage({ type: 'tag:online', game: game.id, v: 1, ...data }, origin);
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /** The game's public key for this visit (sent with "tag:ready"), which the ticket names so only this page can use it. */
+  let holder: string | null = null;
 
   async function tell(): Promise<void> {
     if (timer) clearTimeout(timer);
@@ -133,7 +142,7 @@ function startOnline(game: Game, frame: HTMLIFrameElement): void {
     const { data } = await supabase.auth.getSession();
     if (!data.session) return void post({ signedIn: false });
     const { apiFetch } = await import('./account/api');
-    const reply = await apiFetch<{ ticket?: unknown; exp?: unknown; key?: unknown }>('/api/match-ticket');
+    const reply = await apiFetch<{ ticket?: unknown; exp?: unknown; key?: unknown }>(holder ? `/api/match-ticket?k=${encodeURIComponent(holder)}` : '/api/match-ticket');
     if (typeof reply.ticket !== 'string' || typeof reply.exp !== 'number' || !reply.key) return void post({ signedIn: false });
     post({ signedIn: true, ticket: reply.ticket, key: reply.key, realtime: { url, key } });
     timer = setTimeout(() => void tell().catch(() => {}), Math.max(60_000, reply.exp - Date.now() - TICKET_REFRESH_MS));
@@ -141,8 +150,9 @@ function startOnline(game: Game, frame: HTMLIFrameElement): void {
 
   window.addEventListener('message', (event: MessageEvent) => {
     if (event.source !== frame.contentWindow || event.origin !== origin) return;
-    const msg = event.data as { type?: unknown; game?: unknown } | null;
+    const msg = event.data as { type?: unknown; game?: unknown; pk?: unknown } | null;
     if (msg?.type === 'tag:ready' && msg.game === game.id) {
+      holder = holderParam(msg.pk);
       void tell().catch((err) => {
         console.warn('Online play is off for this visit.', err);
         post({ signedIn: false });

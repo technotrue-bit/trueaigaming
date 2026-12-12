@@ -2,7 +2,7 @@
 // them (ECDSA P-256, SHA-256, over the ticket's body text). Run with `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MIN_TICKET_SECRET, TICKET_MS, makeTicket, ticketKey, ticketSecret } from './match-ticket.mjs';
+import { MIN_TICKET_SECRET, TICKET_MS, holderKey, makeTicket, ticketKey, ticketSecret } from './match-ticket.mjs';
 
 const SECRET = 'service-role-key-for-tests-0123456789';
 
@@ -67,4 +67,53 @@ test('ticketSecret refuses a MATCH_TICKET_SECRET that is too short, rather than 
 test('a dedicated secret gives a different ticket key from the service role key', () => {
   const dedicated = 'match-ticket-secret-for-tests-0123456789';
   assert.notDeepEqual(ticketKey(ticketSecret(dedicated, SECRET)).publicJwk, ticketKey(ticketSecret(undefined, SECRET)).publicJwk);
+});
+
+/** A visit key the way the game makes one (WebCrypto ECDSA P-256), and its public half as the play page passes it. */
+async function visitKey() {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const { x, y } = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  return { pair, x, y, param: `${x}.${y}` };
+}
+
+test('given the game\'s key for the visit, the ticket is version 2 and names that key', async () => {
+  const key = ticketKey(SECRET);
+  const visit = await visitKey();
+  const holder = holderKey(visit.param);
+  assert.deepEqual(holder, { x: visit.x, y: visit.y });
+  const now = Date.now();
+  const { ticket } = makeTicket(key, { handle: 'SkyRacer', userId: 'user-1', holder }, now);
+  const data = await check(ticket, key.publicJwk, now);
+  assert.equal(data.v, 2);
+  assert.equal(data.h, 'SkyRacer');
+  assert.deepEqual(data.k, { x: visit.x, y: visit.y });
+  // The account tag doesn't change with the key.
+  const plain = await check(makeTicket(key, { handle: 'SkyRacer', userId: 'user-1' }, now).ticket, key.publicJwk, now);
+  assert.equal(data.u, plain.u);
+  // The key the ticket names is one the game can check its signatures with.
+  const named = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', ...data.k }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  const text = new TextEncoder().encode('fc-join|ABCD|ana|key');
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, visit.pair.privateKey, text);
+  assert.equal(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, named, sig, text), true);
+  // Changing the named key breaks the signature.
+  const other = await visitKey();
+  const swapped = Buffer.from(JSON.stringify({ ...data, k: { x: other.x, y: other.y } })).toString('base64url');
+  assert.equal(await check(`${swapped}.${ticket.split('.')[1]}`, key.publicJwk, now), null);
+  assert.ok(ticket.length < 600);
+});
+
+test('without a key, or with one that isn\'t a P-256 public key, the ticket stays version 1', async () => {
+  const key = ticketKey(SECRET);
+  const visit = await visitKey();
+  const flip = (c) => (c === 'A' ? 'B' : 'A');
+  const offCurve = `${visit.x}.${flip(visit.y[0])}${visit.y.slice(1)}`;
+  for (const raw of [null, undefined, '', 'x', visit.x, `${visit.x}.`, `.${visit.y}`, `${visit.x}.${visit.y}.${visit.y}`,
+    `${visit.x}=.${visit.y}`, `${visit.x.slice(1)}.${visit.y}`, `${visit.x}.${visit.y}A`, offCurve, `${'A'.repeat(43)}.${'A'.repeat(43)}`,
+    `${visit.x}.${visit.y}`.repeat(3), 12, { x: visit.x, y: visit.y }]) {
+    assert.equal(holderKey(raw), null, String(raw));
+  }
+  const now = Date.now();
+  const data = await check(makeTicket(key, { handle: 'SkyRacer', userId: 'user-1', holder: holderKey('nonsense') }, now).ticket, key.publicJwk, now);
+  assert.equal(data.v, 1);
+  assert.equal('k' in data, false);
 });
