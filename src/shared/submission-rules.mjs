@@ -34,6 +34,11 @@ const IPV4_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
 const BLOB_URL_RE = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//;
 const MAX_URL = 2048;
 const MAX_SLUG = 60;
+// Characters a display name may not hold: control characters, and the invisible marks that reverse or hide text
+// (direction marks, embeddings, overrides and isolates, zero-width space, line and paragraph separators, byte-order
+// mark). The zero-width joiner stays allowed for emoji sequences. The database check profiles_display_name_chars
+// (supabase/migrations/0004_display_name_chars.sql) refuses the same set.
+const HIDDEN_CHARS_RE = /[\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/;
 
 /** Length in code points, so an emoji counts once. @param {string} s */
 function codePoints(s) {
@@ -141,7 +146,11 @@ export function validateHandle(value) {
  * @returns {Result<string>}
  */
 export function validateDisplayName(value) {
-  return checkText(value, 'Display name', { max: 40, required: false });
+  const checked = checkText(value, 'Display name', { max: 40, required: false });
+  if (checked.ok && HIDDEN_CHARS_RE.test(checked.value)) {
+    return { ok: false, error: 'Display name can\'t include hidden or text-direction characters' };
+  }
+  return checked;
 }
 
 /**

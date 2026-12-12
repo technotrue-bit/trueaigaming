@@ -80,6 +80,23 @@ test('display name counts code points, not UTF-16 units', () => {
   assert.equal(validateDisplayName('😀'.repeat(41)).ok, false);
 });
 
+test('display name refuses control characters and hidden text-direction marks', () => {
+  const error = "Display name can't include hidden or text-direction characters";
+  for (const bad of ['\u202Enimda', 'Ada\u2067', 'Ad\u200Ba', 'Ada\nLovelace', 'Ada\u0085', 'Ad\uFEFFa', 'A\u200Fda', 'Ada\u2028x', 'A\u0000da']) {
+    assert.deepEqual(validateDisplayName(bad), { ok: false, error }, JSON.stringify(bad));
+  }
+});
+
+test('display name keeps emoji sequences, accents and other scripts', () => {
+  for (const good of ['Zo\u00EB', '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}', '\u{1F1FA}\u{1F1F8} fan', '\u0645\u0631\u064A\u0645', '\u5F20\u4F1F']) {
+    assert.deepEqual(validateDisplayName(good), { ok: true, value: good }, JSON.stringify(good));
+  }
+});
+
+test('display name still trims ordinary spaces and tabs before the hidden-character check', () => {
+  assert.deepEqual(validateDisplayName('\tAda '), { ok: true, value: 'Ada' });
+});
+
 test('password allows 12 characters and rejects 11', () => {
   assert.equal(validatePassword('a'.repeat(12)).ok, true);
   assert.equal(validatePassword('a'.repeat(11)).ok, false);
