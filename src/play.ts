@@ -276,6 +276,8 @@ function watchGameReady(game: Game, frame: HTMLIFrameElement): void {
     const msg = event.data as { type?: unknown; game?: unknown; ms?: unknown; warm?: unknown } | null;
     if (!msg || msg.type !== 'tag:game-ready' || msg.game !== game.id) return;
     sent = true;
+    // In a game page's preview, its first screen is up: the page can show it playing now.
+    if (preview) window.parent.postMessage({ type: 'tag:preview-shown' }, location.origin);
     const report = () => {
       const ms = typeof msg.ms === 'number' && Number.isFinite(msg.ms) && msg.ms >= 0 ? Math.min(60000, Math.round(msg.ms / 10) * 10) : -1;
       trackEvent('game_ready', {

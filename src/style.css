@@ -652,6 +652,10 @@ a {
 .is-preview .hud {
   visibility: hidden;
 }
+/* With no controls showing, the game gets the whole frame while it's a preview in the page's picture. */
+.is-preview .frame-wrap {
+  inset: 0 !important;
+}
 .hud:hover,
 .hud:focus-within {
   opacity: 0.9;

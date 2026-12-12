@@ -574,40 +574,67 @@ summary.gp-menu-head:hover h4 {
   padding-left: 1.1rem;
 }
 
-/* ---------- Live preview: the game loads out of sight while the page is read (wireLivePreview in game-page.ts) ----------
-   Nothing shows until Play. Then the game, already loaded and the size of the window, opens out of the big picture to
-   fill the screen while the page fades, and the visitor is in it. The game never resizes: only its visible part
-   (clip-path) and opacity animate, so a phone keeps it smooth. */
+/* ---------- Live preview: the game plays in the first big picture (wireLivePreview in game-page.ts) ----------
+   Once its first screen is up the game fades in over the gallery's first slide, sitting on the page so it scrolls with
+   it. Play (or a tap on it) fills the window at once but shows only the part over the picture, then opens that out to
+   the whole window while the page fades; Back closes it down onto the picture again. Only the clip and opacity
+   animate. */
 .gp-live {
   --from: inset(0);
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  visibility: hidden;
-  pointer-events: none;
+  position: absolute;
+  top: var(--y, 0);
+  left: var(--x, 0);
+  z-index: 3;
+  width: var(--w, 0);
+  height: var(--h, 0);
+  overflow: hidden;
+  border-radius: var(--r, 0);
   background: #000;
-  clip-path: var(--from);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
   transition:
-    clip-path 0.5s cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 0.5s ease,
     visibility 0s linear 0.5s;
+}
+.gp-live.is-shown {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.5s ease;
+}
+.gp-live.is-hidden-slide {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
 }
 .gp-live iframe {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
+  pointer-events: none;
+}
+/* Play pressed (or closing again): the game fills the window, shown through a window that opens or closes. */
+.is-arming .gp-live,
+.is-launching .gp-live,
+.is-closing .gp-live {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  cursor: auto;
+  opacity: 1;
+  visibility: visible;
+  clip-path: var(--from);
+  transition: clip-path 0.5s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.is-arming .gp-live {
+  transition: none;
 }
 .is-launching .gp-live {
-  visibility: visible;
   clip-path: inset(0 round 0);
-  transition:
-    clip-path 0.5s cubic-bezier(0.3, 0.7, 0.2, 1),
-    visibility 0s;
-}
-/* Play pressed: set the starting window on the big picture without animating, then open it out. */
-.is-arming .gp-live {
-  visibility: visible;
-  transition: none;
 }
 body > :not(.gp-live) {
   transition: opacity 0.35s ease;
@@ -619,7 +646,7 @@ body > :not(.gp-live) {
 .is-playing {
   overflow: hidden;
 }
-.is-playing .gp-live {
+.is-playing .gp-live iframe {
   pointer-events: auto;
 }
 .is-playing > :not(.gp-live) {
