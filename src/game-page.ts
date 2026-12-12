@@ -96,6 +96,71 @@ function wireLivePreview(): void {
 
   const send = (type: string) => frame?.contentWindow?.postMessage({ type }, location.origin);
 
+  /* While the game loads, Play now counts up ("Loading 42%") and fills, then reads Play now again once the game's first
+     screen is up. The games don't report their own progress, so the number follows how long this game took to load on
+     this device last time (8 seconds the first time): about 90% at that time, never 100% until the game says it's ready.
+     If it never does, the button goes back to Play now after a while. Play still works while it counts. */
+  const loadKey = `tag:load-ms:${playUrl.searchParams.get('id') ?? ''}`;
+  const label = [...play.childNodes].reverse().find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+  const playText = label?.textContent ?? ' Play now';
+  let loadStart = 0;
+  let loadTimer = 0;
+  let loadShown = -1;
+
+  function expectedLoadMs(): number {
+    try {
+      const v = Number(localStorage.getItem(loadKey));
+      if (Number.isFinite(v) && v > 0) return Math.min(30000, Math.max(1500, v));
+    } catch {
+      // No storage: use the first-time guess.
+    }
+    return 8000;
+  }
+
+  function showLoading(): void {
+    if (!label) return;
+    loadStart = performance.now();
+    loadShown = -1;
+    const expected = expectedLoadMs();
+    play!.classList.add('is-loading');
+    play!.setAttribute('aria-busy', 'true');
+    const tick = () => {
+      const t = performance.now() - loadStart;
+      if (t > expected * 3 + 15000) return doneLoading(false);
+      const pct = Math.min(99, Math.floor(99 * (1 - Math.exp((-2.3 * t) / expected))));
+      if (pct !== loadShown) {
+        loadShown = pct;
+        label.textContent = ` Loading ${pct}%`;
+        play!.style.setProperty('--load', `${pct}%`);
+      }
+      loadTimer = window.setTimeout(tick, 100);
+    };
+    tick();
+  }
+
+  function doneLoading(loaded: boolean): void {
+    if (!label || !play!.classList.contains('is-loading') || label.textContent === ' Loading 100%') return;
+    clearTimeout(loadTimer);
+    if (loaded) {
+      try {
+        localStorage.setItem(loadKey, String(Math.round(performance.now() - loadStart)));
+      } catch {
+        // Not remembered: next time starts from the first-time guess.
+      }
+    }
+    const finish = () => {
+      play!.classList.remove('is-loading');
+      play!.removeAttribute('aria-busy');
+      play!.style.removeProperty('--load');
+      label.textContent = playText;
+    };
+    if (!loaded) return finish();
+    // Show it reach 100% for a moment, then Play now.
+    label.textContent = ' Loading 100%';
+    play!.style.setProperty('--load', '100%');
+    loadTimer = window.setTimeout(finish, 400);
+  }
+
   /** Sit the game exactly over the first big picture (page coordinates, so it scrolls with the page by itself). */
   function placeOnPicture(): void {
     if (!live) return;
@@ -125,6 +190,7 @@ function wireLivePreview(): void {
     live.remove();
     live = frame = null;
     ready = false;
+    doneLoading(false);
   }
 
   function create(): void {
@@ -148,6 +214,7 @@ function wireLivePreview(): void {
     placeOnPicture();
     syncShown();
     body.append(live);
+    showLoading();
     idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
   }
 
@@ -206,7 +273,10 @@ function wireLivePreview(): void {
     if (type === 'tag:exit' && playing) history.back();
     else if (type === 'tag:preview-ready') ready = true;
     // The game's first screen is up: show it playing in the picture (never its blank loading screen).
-    else if (type === 'tag:preview-shown') live?.classList.add('is-shown');
+    else if (type === 'tag:preview-shown') {
+      live?.classList.add('is-shown');
+      doneLoading(true);
+    }
   });
   window.addEventListener('popstate', () => {
     if (playing) leave();

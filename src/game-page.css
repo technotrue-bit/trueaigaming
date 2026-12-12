@@ -230,6 +230,16 @@
 .gp-play span {
   font-size: 1.1em;
 }
+/* While the game loads in the picture (game-page.ts): the button fills from the left as the count goes up. */
+.gp-play.is-loading {
+  font-variant-numeric: tabular-nums;
+  background:
+    linear-gradient(90deg, transparent var(--load, 0%), rgb(255 255 255 / 0.55) var(--load, 0%)),
+    linear-gradient(135deg, var(--yellow), var(--pink));
+}
+.gp-play.is-loading span {
+  display: none;
+}
 .gp-links {
   display: flex;
   flex-wrap: wrap;
