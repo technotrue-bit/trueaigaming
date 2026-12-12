@@ -391,6 +391,14 @@ function gameJsonLd(g, details = null) {
   return jsonLd(game);
 }
 
+/**
+ * One list tucked into About: a dropdown tab (closed at first) with the list's title and how many it holds, opening
+ * to the cards. @param {string} title @param {import('./game-details.mjs').Card[]} items @param {boolean} menu
+ */
+export function aboutDrop(title, items, menu) {
+  return `<details class="gp-drop"><summary class="gp-drop-head"><h3>${esc(title)}</h3><span class="gp-drop-count">${items.length}</span><span class="gp-menu-chev" aria-hidden="true"></span></summary><div class="gp-drop-body">${cardsHtml(items, '', menu, 4)}</div></details>`;
+}
+
 /** The About section: the game's own description, then how it was made. @param {Game} g */
 export function aboutHtml(g, extra = '') {
   const sections = [];
@@ -438,10 +446,8 @@ export function gamePageHtml(g, details = loadDetails(g.id, g.name)) {
   const tucked =
     inAbout && details
       ? [
-          details.modes.length ? `<h3>${esc(details.modesTitle)}</h3>\n          ${cardsHtml(details.modes, '', details.cardMenu, 4)}` : '',
-          details.characters.length
-            ? `<h3>${esc(details.charactersTitle)}</h3>\n          ${cardsHtml(details.characters, '', details.cardMenu, 4)}`
-            : '',
+          details.modes.length ? aboutDrop(details.modesTitle, details.modes, details.cardMenu) : '',
+          details.characters.length ? aboutDrop(details.charactersTitle, details.characters, details.cardMenu) : '',
         ]
           .filter(Boolean)
           .join('\n          ')

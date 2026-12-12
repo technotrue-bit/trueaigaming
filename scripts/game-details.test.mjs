@@ -178,6 +178,8 @@ test('cardsInAbout tucks modes and characters into About as a teaser', () => {
   assert.ok(about.indexOf('<p>A game about flags.</p>') < about.indexOf('<h3>Modes to play</h3>'), 'the teaser follows the About text');
   assert.ok(about.indexOf('<h3>Modes to play</h3>') < about.indexOf('<h3>Animals to try</h3>'));
   assert.ok(about.includes('<h4>Conquest</h4>') && about.includes('<h4>Jet Raven</h4>'), 'card names sit under the subheadings');
+  assert.equal(about.split('<details class="gp-drop">').length - 1, 2, 'each list is one dropdown tab, closed at first');
+  assert.ok(about.includes('<summary class="gp-drop-head"><h3>Modes to play</h3><span class="gp-drop-count">1</span>'), 'the tab shows the title and a count');
   assert.ok(!html.includes('id="modes"') && !html.includes('id="characters"'), 'no separate modes or characters sections');
   assert.ok(!html.includes('href="#modes"') && !html.includes('href="#characters"'), 'and no tabs for them');
   const noAbout = gamePageHtml(base, details);

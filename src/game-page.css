@@ -476,6 +476,56 @@ summary.gp-menu-head:hover h4 {
   }
 }
 
+/* A list tucked into About: one dropdown tab, closed until tapped. */
+.gp-drop {
+  margin: 1rem 0 0;
+  border: 1px solid rgba(41, 243, 255, 0.35);
+  border-radius: 12px;
+  background: rgba(11, 2, 33, 0.6);
+}
+.gp-drop[open] {
+  border-color: var(--cyan);
+  box-shadow: 0 0 14px rgba(41, 243, 255, 0.25);
+}
+.gp-drop-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.gp-drop-head::-webkit-details-marker {
+  display: none;
+}
+.gp-drop-head h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.gp-drop-head:hover h3 {
+  color: var(--cyan);
+}
+.gp-drop-count {
+  flex: none;
+  min-width: 2rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid rgba(41, 243, 255, 0.5);
+  border-radius: 999px;
+  color: var(--cyan);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-align: center;
+}
+.gp-drop[open] > .gp-drop-head .gp-menu-chev {
+  transform: rotate(225deg) translateY(-2px);
+}
+.gp-drop-body {
+  padding: 0 1rem 1rem;
+}
 .gp-hue-0 {
   background: var(--yellow);
 }
