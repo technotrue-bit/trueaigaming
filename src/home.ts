@@ -104,6 +104,22 @@ function wireGrid(): void {
     if (!card) return;
     trackEvent('game_card_clicked', { game_id: card.dataset.game!, position: [...grid.children].indexOf(card) });
   });
+
+  // A tap anywhere else on a game card opens the game's page, like its cover and title do. Only Play now goes straight
+  // into the game; Source and the info button keep doing their own thing.
+  grid.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    const target = event.target as Element;
+    if (target.closest('a, button, input, select, textarea, summary, label')) return;
+    const card = target.closest<HTMLLIElement>('li.card[data-game]');
+    if (!card) return;
+    if (String(window.getSelection() ?? '').trim()) return; // they were selecting text, not tapping
+    const link = card.querySelector<HTMLAnchorElement>('a.card-cover');
+    if (!link) return;
+    trackEvent('game_card_clicked', { game_id: card.dataset.game!, position: [...grid.children].indexOf(card) });
+    if (event.metaKey || event.ctrlKey || event.shiftKey) window.open(link.href, '_blank', 'noopener');
+    else window.location.assign(link.href);
+  });
 }
 
 /**

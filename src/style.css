@@ -229,6 +229,9 @@ a {
     0 0 36px rgb(255 43 214 / 0.45);
 }
 
+.card[data-game] {
+  cursor: pointer;
+}
 .card-cover {
   position: relative;
   display: block;
