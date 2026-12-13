@@ -4,6 +4,7 @@ import './style.css';
 import './game-page.css';
 import { attachFeedback } from './feedback';
 import { bootPage } from './shared/page-boot.mjs';
+import { createDockEntry } from './shared/dock-entry.mjs';
 
 /**
  * Media gallery: a thumbnail button shows its slide in the big frame and hides the others. A video that is switched
@@ -98,6 +99,18 @@ function wireLivePreview(): void {
   let docked = false;
   /** Play the game in the card as soon as the play page in the frame says it's listening. */
   let goWhenReady = false;
+  /* The history entry for the game on the whole screen, so the phone's own Back puts it back in its card. It waits for
+     the page to have just been touched (a tap in the game counts), because Safari hides an entry added by a swipe and
+     its Back then skips this page too, all the way to the home page (shared/dock-entry.mjs). Browsers without
+     navigator.userActivation add it at once, as before. */
+  const dockEntry = createDockEntry({
+    touched: () => navigator.userActivation?.isActive ?? true,
+    add: () => {
+      if (docked && !playing) history.pushState({ tagDock: true }, '');
+    },
+    every: (look, ms) => window.setInterval(look, ms),
+    stop: (id) => clearInterval(id),
+  });
   /** Where the game sits on the page: the card's screen while it plays there, otherwise the first big picture. */
   const anchor = () => (docked ? dockScreen : stage);
   const playUrl = new URL(href, location.href);
@@ -369,7 +382,7 @@ function wireLivePreview(): void {
    * Swiped on a phone: the game pops out of its picture, snappy and liquid, to play in DS mode on the whole screen (edge
    * to edge inside the phone's safe areas, so it also fills a home screen app), with only a slim strip on top to go
    * back. It starts exactly where the picture is (even part way through the swipe) and swells to the screen while the
-   * page sinks back behind it. push: add a history entry, so Back turns it round again.
+   * page sinks back behind it. push: add a history entry (once the page has been touched), so Back turns it round again.
    */
   function dockIn(_dir: number, push = true): void {
     if (docked || playing) return;
@@ -424,7 +437,7 @@ function wireLivePreview(): void {
       ),
       ...sink.map(({ el, frames }) => el.animate(frames, { duration: LIVE_OPEN_MS * 0.8, easing: LIVE_EASE })),
     ];
-    if (push) history.pushState({ tagDock: true }, '');
+    if (push) dockEntry.open();
     goInCard();
     dock.querySelector<HTMLButtonElement>('.gp-dock-close')?.focus({ preventScroll: true });
   }
@@ -438,6 +451,7 @@ function wireLivePreview(): void {
     if (!docked || playing || !live) return;
     docked = false;
     goWhenReady = false;
+    dockEntry.cancel();
     setHands(false);
     const now = stopDockMoves();
     const to = stage!.getBoundingClientRect();
