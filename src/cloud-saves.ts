@@ -1,6 +1,9 @@
 import type { Game } from './games';
 import { createSaveSync } from './shared/cloud-sync.mjs';
-import { applyPut, readCopy, writeCopy } from './shared/device-copy.mjs';
+import { putNow, readCopy } from './shared/device-copy.mjs';
+import type { createWriteGate } from './shared/write-gate.mjs';
+
+type WriteGate = ReturnType<typeof createWriteGate>;
 
 /**
  * Account saves on the play page, for games that opt in with "cloudSave" in games.json (Flag Catch). Only when
@@ -8,9 +11,12 @@ import { applyPut, readCopy, writeCopy } from './shared/device-copy.mjs';
  * page never answers it. The page talks to the game only through postMessage with the game's own origin, and the
  * game never sees the sign-in: the page reads and writes the game_saves row with the player's session. Signed in, the
  * page also tells the game the player's public username ("tag:player"), which Flag Catch shows on its minimap.
+ *
+ * `gate` holds every write while the game only preloads behind a game page: reading the save and handing it to the
+ * game happens at once, but nothing is written until the visitor presses Play.
  */
-export function startCloudSaves(game: Game, frame: HTMLIFrameElement): void {
-  if (game.cloudSave || game.deviceCopy) startDeviceCopy(game, frame);
+export function startCloudSaves(game: Game, frame: HTMLIFrameElement, gate: WriteGate): void {
+  if (game.cloudSave || game.deviceCopy) startDeviceCopy(game, frame, gate);
   if (game.online) startOnline(game, frame);
   if (!game.cloudSave) return;
   if (import.meta.env.VITE_SUBMISSIONS_ENABLED !== 'true') return;
@@ -72,7 +78,10 @@ export function startCloudSaves(game: Game, frame: HTMLIFrameElement): void {
     const msg = event.data as { type?: unknown; game?: unknown; data?: unknown } | null;
     if (!msg || msg.game !== game.id) return;
     if (msg.type === 'tag:ready') void begin().catch((err) => console.warn('Account saves are off for this visit.', err));
-    else if (msg.type === 'tag:save' && sync) sync.save(msg.data as object);
+    else if (msg.type === 'tag:save' && sync) {
+      const data = msg.data as object;
+      gate.run(() => sync?.save(data));
+    }
   });
   window.addEventListener('online', () => void sync?.retry());
   document.addEventListener('visibilitychange', () => {
@@ -85,7 +94,7 @@ export function startCloudSaves(game: Game, frame: HTMLIFrameElement): void {
  * games with cloudSave or deviceCopy. iPhone Safari forgets a framed game's storage when Safari closes; this copy is
  * what brings it back.
  */
-function startDeviceCopy(game: Game, frame: HTMLIFrameElement): void {
+function startDeviceCopy(game: Game, frame: HTMLIFrameElement, gate: WriteGate): void {
   const origin = new URL(game.playUrl).origin;
   const storage = (() => {
     try {
@@ -95,16 +104,23 @@ function startDeviceCopy(game: Game, frame: HTMLIFrameElement): void {
     }
   })();
   if (!storage) return;
-  let copy = readCopy(storage, game.id) as Record<string, string>;
   window.addEventListener('message', (event: MessageEvent) => {
     if (event.source !== frame.contentWindow || event.origin !== origin) return;
     const msg = event.data as { type?: unknown; game?: unknown; key?: unknown; value?: unknown } | null;
     if (!msg || msg.game !== game.id) return;
     if (msg.type === 'tag:hello') {
-      frame.contentWindow?.postMessage({ type: 'tag:mirror', game: game.id, v: 1, data: copy }, origin);
+      // play.html answers the game's first "tag:hello" itself, before this module and games.json load, because the
+      // game only waits 1.5 s for the copy and starts without the save after that. A later hello is answered here.
+      const early = window as { __tagMirrored?: boolean };
+      if (early.__tagMirrored) {
+        early.__tagMirrored = false;
+        return;
+      }
+      frame.contentWindow?.postMessage({ type: 'tag:mirror', game: game.id, v: 1, data: readCopy(storage, game.id) }, origin);
     } else if (msg.type === 'tag:put') {
-      const next = applyPut(copy, msg.key, msg.value);
-      if (next && writeCopy(storage, game.id, next)) copy = next;
+      const { key, value } = msg;
+      // Written against what is stored now, never an older copy held in memory.
+      gate.run(() => void putNow(storage, game.id, key, value));
     }
   });
 }

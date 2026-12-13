@@ -1,6 +1,7 @@
 import { trackEvent, trackShares } from './analytics';
 import { attachFeedback } from './feedback';
 import { startCloudSaves } from './cloud-saves';
+import { createWriteGate } from './shared/write-gate.mjs';
 import { el, loadGames, type Game } from './games';
 import { bootPage } from './shared/page-boot.mjs';
 
@@ -212,6 +213,8 @@ const preview = (window as { __tagPreview?: boolean }).__tagPreview === true;
 /** When this became a real visit: page start for a normal visit, the press of Play for a live preview. */
 let liveAt: number | null = preview ? null : 0;
 let pendingReady: (() => void) | null = null;
+/** A live preview writes no save until Play is pressed (see shared/write-gate.mjs); a normal visit writes at once. */
+const saveGate = createWriteGate(!preview);
 
 function fromGamePage(event: MessageEvent): boolean {
   return preview && event.source === window.parent && event.origin === location.origin;
@@ -220,6 +223,7 @@ function fromGamePage(event: MessageEvent): boolean {
 function goLive(game: Game): void {
   if (liveAt !== null) return;
   liveAt = performance.now();
+  saveGate.open();
   // Starts the Google tag (perf.mjs) and Vercel analytics (analytics.ts) the first time; later times do nothing.
   window.dispatchEvent(new Event('tag:golive'));
   root.classList.remove('is-preview');
@@ -350,7 +354,7 @@ async function loadGame(): Promise<void> {
           });
     frame.title = game.name;
     // Listen before the game loads, so its first message is heard.
-    startCloudSaves(game, frame);
+    startCloudSaves(game, frame, saveGate);
     watchGameReady(game, frame);
     if (frame !== early) frameWrap.replaceChildren(frame);
     replayEarlyMessages();
