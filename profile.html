@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0b0221" />
     <title>Player profile: TrueAIGaming</title>
-    <meta name="description" content="A player's approved games on TrueAIGaming." />
+    <meta name="description" content="A player's games, stats and badges on TrueAIGaming." />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -104,6 +104,10 @@
         <h2 class="profile-subhead">Games</h2>
         <p id="empty" class="profile-empty" hidden>No approved games yet.</p>
         <ul id="games" class="profile-games"></ul>
+        <section id="stats" class="stats" aria-labelledby="stats-head" hidden>
+          <h2 id="stats-head" class="stats-head">Stats</h2>
+          <div id="stats-body"></div>
+        </section>
       </section>
     </main>
     <script type="module" src="/src/profile/profile.ts"></script>

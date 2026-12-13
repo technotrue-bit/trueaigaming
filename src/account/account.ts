@@ -5,6 +5,7 @@ import { checkSignupAge, validateDisplayName, validateHandle, validatePassword }
 import { ApiError, apiFetch } from './api';
 import { CaptchaError, CaptchaSlot } from './captcha';
 import { SUBMISSIONS_ENABLED, supabase } from './client';
+import { showMyStats } from './my-stats';
 
 const CLOSED = "Sharing your own game isn't open yet. Check back soon.";
 const LOADING = 'Loading…';
@@ -194,6 +195,7 @@ async function showVerified(): Promise<void> {
   }
   handleText.textContent = reply.profile.handle;
   showScreen('verified');
+  void showMyStats(reply.profile.handle);
 }
 
 /** Shows the panel that matches the stored session. Never throws. Failures show in the notice. */

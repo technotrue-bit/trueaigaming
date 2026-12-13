@@ -13,6 +13,8 @@ import { randomUUID } from 'node:crypto';
  * @typedef {object} Seed
  * @property {Array<Partial<Profile> & Pick<Profile, 'id' | 'handle'>>} [profiles]
  * @property {Array<Partial<Submission> & Pick<Submission, 'id' | 'owner_id' | 'slug'>>} [submissions]
+ * @property {Array<{ user_id: string, game_id: string, data: unknown }>} [gameSaves]
+ * @property {Array<{ user_id: string, game_id: string, seconds: number }>} [playTime]
  * @property {{ insertSubmission?: unknown, updateSubmission?: unknown, takeRateLimit?: unknown }} [failures] An error to throw from
  *   insertSubmission, updateSubmission or updateSubmissionIf before anything changes, as the database does when a limit trigger or a
  *   check constraint fires, or from takeRateLimit. Tests may also set `store.failures` later.
@@ -223,6 +225,18 @@ export function createTestStore(seed = {}) {
       }
       state.rateHits.set(key, [...recent, nowMs]);
       return 0;
+    },
+
+    async getProfileByHandle(handle) {
+      return copyOrNull([...state.profiles.values()].find((p) => p.handle === handle));
+    },
+
+    async listGameSaves(userId) {
+      return (seed.gameSaves ?? []).filter((r) => r.user_id === userId).map((r) => ({ game_id: r.game_id, data: structuredClone(r.data) }));
+    },
+
+    async listPlayTime(userId) {
+      return (seed.playTime ?? []).filter((r) => r.user_id === userId).map((r) => ({ game_id: r.game_id, seconds: r.seconds }));
     },
   };
 }

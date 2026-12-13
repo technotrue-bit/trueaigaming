@@ -1,6 +1,7 @@
 import { trackEvent, trackShares } from './analytics';
 import { attachFeedback } from './feedback';
 import { startCloudSaves } from './cloud-saves';
+import { startPlayTime } from './play-time';
 import { createWriteGate } from './shared/write-gate.mjs';
 import { el, loadGames, type Game } from './games';
 import { bootPage } from './shared/page-boot.mjs';
@@ -410,6 +411,7 @@ async function loadGame(): Promise<void> {
     frame.title = game.name;
     // Listen before the game loads, so its first message is heard.
     startCloudSaves(game, frame, saveGate);
+    startPlayTime(game, () => liveAt !== null);
     watchGameReady(game, frame);
     if (frame !== early) frameWrap.replaceChildren(frame);
     replayEarlyMessages();

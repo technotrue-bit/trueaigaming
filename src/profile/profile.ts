@@ -3,6 +3,8 @@ import { el } from '../games';
 import { SUBMISSIONS_ENABLED, supabase } from '../account/client';
 import { bootPage } from '../shared/page-boot.mjs';
 import { validateHandle } from '../shared/submission-rules.mjs';
+import type { PlayerStats } from '../shared/player-stats.mjs';
+import { renderStats } from './stats-view';
 
 const CLOSED = 'Submissions are not open yet';
 const LOADING = 'Loading…';
@@ -33,6 +35,8 @@ const playerName = byId<HTMLHeadingElement>('player-name');
 const playerHandle = byId<HTMLParagraphElement>('player-handle');
 const empty = byId<HTMLParagraphElement>('empty');
 const list = byId<HTMLUListElement>('games');
+const statsSection = byId<HTMLElement>('stats');
+const statsBody = byId<HTMLElement>('stats-body');
 
 /** Shows one message in the notice. Try again shows only when a retry can help. */
 function setNotice(text: string, canRetry = false): void {
@@ -87,6 +91,25 @@ function showPlayer(profile: ProfileRow, games: GameRow[]): void {
 }
 
 /**
+ * The player's public stats from /api/stats, shown under their games. Stats are extra: a player who turned them off,
+ * an older server without the route, or any failure leaves the section hidden and the rest of the page as it is.
+ */
+async function loadStats(handle: string): Promise<void> {
+  if (!statsSection || !statsBody) return;
+  statsSection.hidden = true;
+  try {
+    const res = await fetch(`/api/stats?handle=${encodeURIComponent(handle)}`, { headers: { Accept: 'application/json' } });
+    if (!res.ok) return;
+    const reply = (await res.json()) as { ok?: boolean; hidden?: boolean; stats?: PlayerStats };
+    if (!reply.ok || reply.hidden || !reply.stats || !Array.isArray(reply.stats.badges)) return;
+    renderStats(statsBody, reply.stats, { lockedToo: false });
+    statsSection.hidden = false;
+  } catch {
+    // Left hidden.
+  }
+}
+
+/**
  * Reads the profile, then the owner's approved games. Never rejects. Any failure, including a missing Supabase setting,
  * shows the fixed text with Try again. The error itself is never shown or logged.
  */
@@ -121,6 +144,7 @@ async function load(): Promise<void> {
       .order('name', { ascending: true });
     if (gamesReply.error) throw new Error('games read failed');
     showPlayer(profile, (gamesReply.data ?? []) as GameRow[]);
+    void loadStats(profile.handle);
   } catch {
     setNotice(FALLBACK, true);
   }
