@@ -2,6 +2,7 @@ import { trackEvent, trackShares } from './analytics';
 import { attachFeedback } from './feedback';
 import { startCloudSaves } from './cloud-saves';
 import { startPlayTime } from './play-time';
+import { startAchievements } from './achievements';
 import { createWriteGate } from './shared/write-gate.mjs';
 import { el, loadGames, type Game } from './games';
 import { bootPage } from './shared/page-boot.mjs';
@@ -434,7 +435,9 @@ async function loadGame(): Promise<void> {
     frame.title = game.name;
     // Listen before the game loads, so its first message is heard.
     startCloudSaves(game, frame, saveGate);
-    startPlayTime(game, () => liveAt !== null);
+    const isLive = () => liveAt !== null;
+    const achievements = startAchievements(game, frame, stage, isLive);
+    startPlayTime(game, isLive, (seconds) => achievements.played(seconds));
     watchGameReady(game, frame);
     if (frame !== early) frameWrap.replaceChildren(frame);
     replayEarlyMessages();

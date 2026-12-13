@@ -230,6 +230,31 @@ export function badges({ flagPop, seconds, gamesPlayed }) {
   return rows.map(([id, name, description, have, goal]) => ({ id, name, description, earned: have >= goal, have: Math.min(have, goal), goal }));
 }
 
+/**
+ * One icon for each badge, by id: text only, so nothing loads. Shared by the profile pages and the in-game pop-up.
+ * @type {Record<string, string>}
+ */
+export const BADGE_ICONS = {
+  'first-match': '🏁',
+  'first-win': '🏆',
+  regular: '🎯',
+  champion: '👑',
+  'points-1k': '💰',
+  'world-traveler': '🧭',
+  'daily-3': '🔥',
+  'daily-7': '📅',
+  'daily-30': '⚡',
+  'stars-10': '⭐',
+  'stars-all': '🌟',
+  master: '🐾',
+  'hour-1': '⏱️',
+  'hours-10': '⌛',
+  explorer: '🗺️',
+};
+
+/** Badges that need the account's play time, so they can't be judged when it can't be read. */
+export const PLAY_TIME_BADGES = ['hour-1', 'hours-10', 'explorer'];
+
 /** At least this long in a game to count as having played it for Explorer. */
 const PLAYED_SECONDS = 60;
 

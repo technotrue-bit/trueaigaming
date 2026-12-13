@@ -1,0 +1,194 @@
+/* In-game achievement pop-ups (achievement-toast.ts): a glowing pill that drops in at the top of the game, its badge
+   icon pops, then it slides away. Over the game, never in its way: it takes no touches or clicks. */
+.ach-region {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + var(--hud-hit, 44px) + 10px);
+  left: 50%;
+  z-index: 5;
+  width: max-content;
+  max-width: min(420px, calc(100% - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+/* Landscape and the game page's card have no control strip along the top. */
+.is-landscape .ach-region,
+.is-in-card .ach-region {
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+}
+@media (orientation: landscape) {
+  html:not(.is-portrait) .ach-region {
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+  }
+}
+
+.ach-toast {
+  --ach-size: 52px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px 8px 8px;
+  border-radius: 999px;
+  background: linear-gradient(rgb(16 4 42 / 0.94), rgb(16 4 42 / 0.94)) padding-box,
+    linear-gradient(100deg, var(--pink, #ff2bd6), var(--cyan, #29f3ff) 55%, var(--yellow, #ffe600)) border-box;
+  border: 2px solid transparent;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.55), 0 0 22px rgb(255 43 214 / 0.35);
+  color: var(--text, #f4ecff);
+  font-family: var(--font-body, system-ui, sans-serif);
+  animation: ach-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  overflow: hidden;
+}
+/* A light sweep across the pill once it lands. */
+.ach-toast::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: ach-shine 1.1s 0.5s ease-out both;
+}
+.ach-toast.is-leaving {
+  animation: ach-out 0.45s ease-in both;
+}
+
+.ach-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--ach-size);
+  height: var(--ach-size);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3b1680, #160536 70%);
+  box-shadow: inset 0 0 0 2px rgb(255 230 0 / 0.75), 0 0 16px rgb(255 230 0 / 0.45);
+  font-size: 28px;
+  line-height: 1;
+  animation: ach-pop 0.6s 0.25s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.ach-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+.ach-label {
+  color: var(--yellow, #ffe600);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ach-name {
+  font-family: var(--font-display, sans-serif);
+  font-size: 17px;
+}
+.ach-desc {
+  overflow: hidden;
+  color: var(--muted, #b9a6dd);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.size-compact .ach-toast {
+  --ach-size: 44px;
+  gap: 10px;
+  padding-right: 14px;
+}
+.size-compact .ach-icon {
+  font-size: 24px;
+}
+.size-compact .ach-name {
+  font-size: 15px;
+}
+.size-compact .ach-desc {
+  font-size: 12px;
+}
+
+/* DS mode: the game page's card, or a phone held upright (where Flag Pop plays in DS mode). The top screen is small,
+   so the pop-up is a slimmer, softer pill that covers less of the game. */
+.is-in-card .ach-region,
+.is-portrait.size-compact .ach-region {
+  max-width: min(300px, calc(100% - 24px));
+}
+.is-in-card .ach-region {
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+}
+.is-in-card .ach-toast,
+.is-portrait.size-compact .ach-toast {
+  --ach-size: 34px;
+  gap: 8px;
+  padding: 4px 14px 4px 4px;
+  border-width: 1.5px;
+  background: linear-gradient(rgb(16 4 42 / 0.82), rgb(16 4 42 / 0.82)) padding-box,
+    linear-gradient(100deg, var(--pink, #ff2bd6), var(--cyan, #29f3ff) 55%, var(--yellow, #ffe600)) border-box;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4), 0 0 12px rgb(255 43 214 / 0.25);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.is-in-card .ach-icon,
+.is-portrait.size-compact .ach-icon {
+  font-size: 18px;
+  box-shadow: inset 0 0 0 1.5px rgb(255 230 0 / 0.7), 0 0 8px rgb(255 230 0 / 0.35);
+}
+.is-in-card .ach-label,
+.is-portrait.size-compact .ach-label {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+.is-in-card .ach-name,
+.is-portrait.size-compact .ach-name {
+  font-size: 13px;
+}
+.is-in-card .ach-desc,
+.is-portrait.size-compact .ach-desc {
+  font-size: 11px;
+}
+
+@keyframes ach-in {
+  from {
+    opacity: 0;
+    transform: translateY(-140%) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ach-out {
+  to {
+    opacity: 0;
+    transform: translateY(-120%) scale(0.9);
+  }
+}
+@keyframes ach-pop {
+  from {
+    transform: scale(0.2) rotate(-25deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ach-shine {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ach-toast,
+  .ach-toast.is-leaving,
+  .ach-icon {
+    animation-name: ach-fade;
+    animation-duration: 0.3s;
+  }
+  .ach-toast.is-leaving {
+    animation-direction: reverse;
+  }
+  .ach-toast::after {
+    display: none;
+  }
+}
+@keyframes ach-fade {
+  from {
+    opacity: 0;
+  }
+}
