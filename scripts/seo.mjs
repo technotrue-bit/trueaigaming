@@ -498,6 +498,8 @@ export function gamePageHtml(g, details = loadDetails(g.id, g.name)) {
     })}
     ${ICON_LINKS}
     ${gameJsonLd(g, details)}
+    <script src="/page-moves.js"></script>
+    <script type="speculationrules">{"prefetch":[{"where":{"href_matches":["/","/games/*"]},"eagerness":"moderate"}]}</script>
   </head>
   <body class="game-page" data-game="${esc(g.id)}">
     <a class="skip" href="#game">Skip to game</a>
