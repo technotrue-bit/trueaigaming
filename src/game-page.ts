@@ -329,6 +329,8 @@ function wireLivePreview(): void {
     const turn = () => {
       card!.classList.add('is-docked');
       body.classList.add('is-card-play');
+      // The page holds still while the game is in the card: a drag anywhere on it is the game's, never a scroll.
+      document.documentElement.classList.add('is-card-locked');
       card!.style.removeProperty('transform');
       live!.style.removeProperty('transform');
       dock.hidden = false;
@@ -364,6 +366,7 @@ function wireLivePreview(): void {
     setHands(false);
     card!.classList.remove('is-docked');
     body.classList.remove('is-card-play');
+    document.documentElement.classList.remove('is-card-locked');
     dock.hidden = true;
     live?.classList.remove('is-docked');
     placeOnPicture();
@@ -558,6 +561,15 @@ function wireLivePreview(): void {
   dock.querySelector('.gp-dock-full')!.addEventListener('click', () => {
     if (ready) enter();
   });
+  // Older iPhones scroll the page under overflow: hidden, so a drag on the card around the game is stopped here too.
+  // (Drags inside the game go to the game's own page and never reach this one.)
+  document.addEventListener(
+    'touchmove',
+    (event) => {
+      if (docked && !playing && event.cancelable) event.preventDefault();
+    },
+    { passive: false },
+  );
   wireSwipe(card, () => live, (dir) => dockIn(dir), () => playing || docked, dock.querySelector('.gp-dock-bar')!, () => docked && !playing, () => dock.querySelector<HTMLButtonElement>('.gp-dock-close')!.click());
   addSwipeHint(play);
 }

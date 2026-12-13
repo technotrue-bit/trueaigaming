@@ -756,3 +756,14 @@ summary.gp-menu-head:hover h4 {
 .is-card-play .feedback-fab {
   display: none;
 }
+/* While the game plays in the card the page doesn't scroll, bounce or pull to refresh, so every drag is the game's.
+   ← Card (or Back) lets it scroll again. */
+html.is-card-locked,
+html.is-card-locked body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.is-card-locked .gp-game.is-docked,
+html.is-card-locked .gp-live.is-docked {
+  overscroll-behavior: none;
+}
