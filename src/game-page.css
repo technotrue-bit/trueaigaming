@@ -651,3 +651,108 @@ summary.gp-menu-head:hover h4 {
 .is-playing > :not(.gp-live) {
   visibility: hidden;
 }
+
+/* ---------- Swipe to play in the card (phones): wireSwipe and dockIn in game-page.ts ----------
+   A sideways swipe on the card turns it into the game, playing right there in the game's DS mode: a strip with Card
+   and Full screen on top, and the game on the screen below it, the card as tall as the phone's screen. */
+.gp-game {
+  touch-action: pan-y;
+}
+.gp-swipe-hint {
+  display: none;
+  margin: 0.6rem 0 0;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--cyan, #29f3ff);
+  opacity: 0.85;
+}
+@media (pointer: coarse) and (max-width: 859px) {
+  .gp-swipe-hint {
+    display: block;
+  }
+}
+.gp-dock[hidden] {
+  display: none;
+}
+.gp-game.is-docked {
+  display: block;
+  padding: 0.5rem;
+}
+.gp-game.is-docked > :not(.gp-dock) {
+  display: none;
+}
+.gp-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: calc(100vh - 2rem);
+  height: calc(100svh - 2rem);
+  min-height: 420px;
+}
+.gp-dock-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  touch-action: pan-y;
+}
+.gp-dock-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  color: #fff;
+}
+.gp-dock-btn {
+  min-height: 40px;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid rgb(41 243 255 / 0.5);
+  border-radius: 999px;
+  background: rgb(11 2 33 / 0.6);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gp-dock-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #000;
+}
+.gp-dock-wait {
+  margin: 0;
+  color: rgb(255 255 255 / 0.7);
+}
+/* The game on the card's screen: always shown (even before its first screen is up, so the visitor sees it load), and
+   played by hand there. */
+.gp-live.is-docked,
+.gp-live.is-docked.is-hidden-slide {
+  opacity: 1;
+  visibility: visible;
+  cursor: auto;
+  touch-action: auto;
+  transition: none;
+}
+.gp-live.is-docked iframe {
+  pointer-events: auto;
+}
+/* Square corners in the card: Chrome doesn't pass taps through to a game framed inside rounded clipping, so the game
+   wouldn't answer touches there. */
+.gp-live.is-docked {
+  border-radius: 0;
+}
+.gp-live:not(.is-docked) {
+  touch-action: pan-y;
+}
+/* The floating Feedback button would sit on the game's buttons in the card's corner: it comes back with the card. */
+.is-card-play .feedback-fab {
+  display: none;
+}

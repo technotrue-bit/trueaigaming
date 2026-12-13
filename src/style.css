@@ -651,11 +651,14 @@ a {
 }
 /* Live preview behind a game page (play.html ?preview=1): the controls come in when the visitor presses Play. Hidden,
    not removed, so the game's area doesn't change size at that moment. */
-.is-preview .hud {
+.is-preview .hud,
+.is-in-card .hud {
   visibility: hidden;
 }
-/* With no controls showing, the game gets the whole frame while it's a preview in the page's picture. */
-.is-preview .frame-wrap {
+/* With no controls showing, the game gets the whole frame while it's a preview in the page's picture, or while it
+   plays inside the game page's card on a phone (the card has its own buttons). */
+.is-preview .frame-wrap,
+.is-in-card .frame-wrap {
   inset: 0 !important;
 }
 .hud:hover,

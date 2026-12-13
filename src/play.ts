@@ -120,7 +120,8 @@ function fitFrame(landscape: boolean): void {
     : { w: currentGame?.minWidth ?? DEFAULT_MIN.portrait.w, h: currentGame?.minHeight ?? DEFAULT_MIN.portrait.h };
   // Measure the wrapper itself: it is the usable area as laid out by CSS (stage minus safe-area insets).
   const { width: uw, height: uh } = frameWrap.getBoundingClientRect();
-  const fit = Math.min(1, uw / min.w, uh / min.h);
+  // Inside the game page's card the game plays in its upright DS layout, made for phones of any width: never scaled.
+  const fit = root.classList.contains('is-in-card') ? 1 : Math.min(1, uw / min.w, uh / min.h);
 
   if (!frame || fit >= 1 || uw <= 0 || uh <= 0) {
     frameWrap.classList.remove('is-scaled');
@@ -247,11 +248,33 @@ function stopLive(): void {
 }
 
 function wirePreview(game: Game): void {
+  /* DS mode in the card: on a phone the game page can play the game inside its card, held upright, and asks for the
+     game's DS mode there ("tag:ds"). This page passes the ask on to the game, and again once the game says it is up,
+     in case the game wasn't listening yet. Games without a DS mode ignore it. */
+  const gameOrigin = new URL(game.playUrl).origin;
+  let ds: boolean | null = null;
+  const sendDs = () => {
+    if (ds === null) return;
+    frameWrap.querySelector('iframe')?.contentWindow?.postMessage({ type: 'tag:ds', game: game.id, v: 1, on: ds }, gameOrigin);
+  };
   window.addEventListener('message', (event: MessageEvent) => {
+    if (event.origin === gameOrigin && event.source === frameWrap.querySelector('iframe')?.contentWindow) {
+      const t = (event.data as { type?: unknown } | null)?.type;
+      if (t === 'tag:ready' || t === 'tag:game-ready') sendDs();
+      return;
+    }
     if (!fromGamePage(event)) return;
-    const type = (event.data as { type?: unknown } | null)?.type;
+    const data = event.data as { type?: unknown; on?: unknown } | null;
+    const type = data?.type;
     if (type === 'tag:go') goLive(game);
     else if (type === 'tag:stop') stopLive();
+    else if (type === 'tag:ds' && typeof data?.on === 'boolean') {
+      ds = data.on;
+      sendDs();
+      // In the card, the card has its own buttons: the game gets the whole frame, as in the preview.
+      root.classList.toggle('is-in-card', (data as { card?: unknown }).card === true);
+      scheduleMeasure();
+    }
   });
   hud.querySelector<HTMLAnchorElement>('a.hud-btn[href="/"]')?.addEventListener('click', (event) => {
     event.preventDefault();
