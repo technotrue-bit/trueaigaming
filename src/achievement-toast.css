@@ -103,6 +103,46 @@
   font-size: 12px;
 }
 
+/* DS mode: the game page's card, or a phone held upright (where Flag Pop plays in DS mode). The top screen is small,
+   so the pop-up is a slimmer, softer pill that covers less of the game. */
+.is-in-card .ach-region,
+.is-portrait.size-compact .ach-region {
+  max-width: min(300px, calc(100% - 24px));
+}
+.is-in-card .ach-region {
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+}
+.is-in-card .ach-toast,
+.is-portrait.size-compact .ach-toast {
+  --ach-size: 34px;
+  gap: 8px;
+  padding: 4px 14px 4px 4px;
+  border-width: 1.5px;
+  background: linear-gradient(rgb(16 4 42 / 0.82), rgb(16 4 42 / 0.82)) padding-box,
+    linear-gradient(100deg, var(--pink, #ff2bd6), var(--cyan, #29f3ff) 55%, var(--yellow, #ffe600)) border-box;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4), 0 0 12px rgb(255 43 214 / 0.25);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.is-in-card .ach-icon,
+.is-portrait.size-compact .ach-icon {
+  font-size: 18px;
+  box-shadow: inset 0 0 0 1.5px rgb(255 230 0 / 0.7), 0 0 8px rgb(255 230 0 / 0.35);
+}
+.is-in-card .ach-label,
+.is-portrait.size-compact .ach-label {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+.is-in-card .ach-name,
+.is-portrait.size-compact .ach-name {
+  font-size: 13px;
+}
+.is-in-card .ach-desc,
+.is-portrait.size-compact .ach-desc {
+  font-size: 11px;
+}
+
 @keyframes ach-in {
   from {
     opacity: 0;
