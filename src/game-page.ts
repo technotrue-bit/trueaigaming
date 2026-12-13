@@ -85,8 +85,20 @@ function wireLivePreview(): void {
   const stage = document.querySelector<HTMLElement>('.gp-stage');
   const firstSlide = document.getElementById('gp-slide-0');
   const href = play?.getAttribute('href') ?? '';
-  if (!play || !stage || !firstSlide || !href.startsWith('/play.html?') || !canRunLivePreview()) return;
+  const card = document.querySelector<HTMLElement>('.gp-game');
+  if (!play || !stage || !firstSlide || !card || !href.startsWith('/play.html?')) return;
+  /** Load the game in the picture by itself. Off, the game still loads when the visitor swipes the card to play in it. */
+  const auto = canRunLivePreview();
   const body = document.body;
+  const dock = makeDock(document.querySelector('.gp-title')?.textContent ?? 'the game');
+  const dockScreen = dock.querySelector<HTMLElement>('.gp-dock-screen')!;
+  card.append(dock);
+  /** The game plays inside the card (swiped on a phone), in place of the card's picture, words and buttons. */
+  let docked = false;
+  /** Play the game in the card as soon as the play page in the frame says it's listening. */
+  let goWhenReady = false;
+  /** Where the game sits on the page: the card's screen while it plays there, otherwise the first big picture. */
+  const anchor = () => (docked ? dockScreen : stage);
   const playUrl = new URL(href, location.href);
   const previewUrl = new URL(playUrl);
   previewUrl.searchParams.set('preview', '1');
@@ -99,7 +111,9 @@ function wireLivePreview(): void {
   let ready = false;
   let moveTimer = 0;
 
-  const send = (type: string) => frame?.contentWindow?.postMessage({ type }, location.origin);
+  const send = (type: string, extra: Record<string, unknown> = {}) => frame?.contentWindow?.postMessage({ type, ...extra }, location.origin);
+  /** DS mode (the game's upright two-screen layout) while the game plays in the card; card hides the play page's controls. */
+  const sendDs = (on: boolean, inCard: boolean) => send('tag:ds', { on, card: inCard });
 
   /* While the game loads, Play now counts up ("Loading 42%") and fills, then reads Play now again once the game's first
      screen is up. The games don't report their own progress, so the number follows how long this game took to load on
@@ -169,12 +183,13 @@ function wireLivePreview(): void {
   /** Sit the game exactly over the first big picture (page coordinates, so it scrolls with the page by itself). */
   function placeOnPicture(): void {
     if (!live) return;
-    const r = stage!.getBoundingClientRect();
-    live.style.setProperty('--x', `${r.left + scrollX}px`);
-    live.style.setProperty('--y', `${r.top + scrollY}px`);
-    live.style.setProperty('--w', `${r.width}px`);
-    live.style.setProperty('--h', `${r.height}px`);
-    live.style.setProperty('--r', getComputedStyle(stage!).borderRadius);
+    const box = anchor();
+    const r = pageBox(box);
+    live.style.setProperty('--x', `${r.x}px`);
+    live.style.setProperty('--y', `${r.y}px`);
+    live.style.setProperty('--w', `${r.w}px`);
+    live.style.setProperty('--h', `${r.h}px`);
+    live.style.setProperty('--r', getComputedStyle(box).borderRadius);
   }
 
   /**
@@ -183,14 +198,14 @@ function wireLivePreview(): void {
    * the full window together, so the game swells out of the picture instead of being uncovered.
    */
   function startOnPicture(): { transform: string; clip: string; mid: string } {
-    const r = stage!.getBoundingClientRect();
+    const r = anchor().getBoundingClientRect();
     const W = innerWidth, H = innerHeight;
     const s = Math.max(r.width / W, r.height / H);
     const x = r.left + r.width / 2 - (s * W) / 2;
     const y = r.top + r.height / 2 - (s * H) / 2;
     const side = Math.max(0, W / 2 - r.width / (2 * s));
     const top = Math.max(0, H / 2 - r.height / (2 * s));
-    const radius = parseFloat(getComputedStyle(stage!).borderTopLeftRadius) || 16;
+    const radius = parseFloat(getComputedStyle(anchor()).borderTopLeftRadius) || 16;
     return {
       transform: `translate(${x}px, ${y}px) scale(${s})`,
       clip: `inset(${top}px ${side}px round ${radius / s}px)`,
@@ -206,7 +221,7 @@ function wireLivePreview(): void {
 
   /** The page behind sinks back and fades as the game comes forward (and rises again as it goes back). */
   function pageFrames(): { el: HTMLElement; frames: Keyframe[] }[] {
-    const r = stage!.getBoundingClientRect();
+    const r = anchor().getBoundingClientRect();
     return pageEls().map((el) => {
       const box = el.getBoundingClientRect();
       // Sink toward the picture, so the page seems to fall away behind the game growing out of it.
@@ -248,7 +263,7 @@ function wireLivePreview(): void {
   }
 
   function drop(): void {
-    if (playing || !live) return;
+    if (playing || docked || !live) return;
     live.remove();
     live = frame = null;
     ready = false;
@@ -271,12 +286,91 @@ function wireLivePreview(): void {
     live.append(frame);
     // A tap on the game in the picture plays it, like the Play button.
     live.addEventListener('click', () => {
-      if (!playing && ready) enter();
+      if (!playing && !docked && ready) enter();
     });
     placeOnPicture();
     syncShown();
     body.append(live);
     showLoading();
+    idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
+  }
+
+  /** Let the visitor play the game where it sits (in the card), or stop that. */
+  function setHands(on: boolean): void {
+    if (!live || !frame) return;
+    frame.inert = !on;
+    frame.tabIndex = on ? 0 : -1;
+    if (on) live.removeAttribute('aria-hidden');
+    else live.setAttribute('aria-hidden', 'true');
+  }
+
+  /** The game in the card starts for real: a visit is counted, saves are written, and DS mode comes on. */
+  function goInCard(): void {
+    if (!docked || !ready) {
+      goWhenReady = docked;
+      return;
+    }
+    goWhenReady = false;
+    send('tag:go');
+    sendDs(true, true);
+  }
+
+  /**
+   * Swiped on a phone: the card turns into the game, playing right there in DS mode, sized to the screen and scrolled
+   * into view. dir is the way the finger went (1 right, -1 left): the card's words go off that way and the game comes
+   * in after them. push: add a history entry, so Back turns the card round again.
+   */
+  function dockIn(dir: number, push = true): void {
+    if (docked || playing) return;
+    if (!live) create();
+    if (!live || !frame) return;
+    docked = true;
+    clearTimeout(idleTimer);
+    const turn = () => {
+      card!.classList.add('is-docked');
+      body.classList.add('is-card-play');
+      card!.style.removeProperty('transform');
+      live!.style.removeProperty('transform');
+      dock.hidden = false;
+      live!.classList.add('is-docked');
+      const top = card!.getBoundingClientRect().top + scrollY - 8;
+      scrollTo({ top: Math.max(0, top), behavior: 'instant' as ScrollBehavior });
+      placeOnPicture();
+      setHands(true);
+      const frames: Keyframe[] = [
+        { transform: `translateX(${-dir * 28}%)`, opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ];
+      const opts = { duration: 320, easing: LIVE_EASE };
+      card!.animate(frames, opts);
+      live!.animate(frames, opts);
+      goInCard();
+      dock.querySelector<HTMLButtonElement>('.gp-dock-close')?.focus({ preventScroll: true });
+    };
+    if (push) history.pushState({ tagDock: true }, '');
+    const away = [card!, live].map((el) =>
+      el.animate([{ transform: el.style.transform || 'none' }, { transform: `translateX(${dir * 100}%)`, opacity: 0 }], { duration: 160, easing: 'ease-in' }),
+    );
+    away[0].finished.then(turn, turn);
+  }
+
+  /** Back to the card: the game stops counting, goes quiet and back into the picture, and DS mode is given back. */
+  function dockOut(): void {
+    if (!docked || playing) return;
+    docked = false;
+    goWhenReady = false;
+    sendDs(false, false);
+    send('tag:stop');
+    setHands(false);
+    card!.classList.remove('is-docked');
+    body.classList.remove('is-card-play');
+    dock.hidden = true;
+    live?.classList.remove('is-docked');
+    placeOnPicture();
+    const frames: Keyframe[] = [{ transform: 'translateX(-12%)', opacity: 0 }, { transform: 'none', opacity: 1 }];
+    card!.animate(frames, { duration: 300, easing: LIVE_EASE });
+    card!.scrollIntoView({ block: 'start' });
+    play?.focus({ preventScroll: true });
     idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
   }
 
@@ -316,6 +410,12 @@ function wireLivePreview(): void {
     ];
     if (push) history.pushState({ tagPlay: true }, '', playUrl.pathname + playUrl.search);
     send('tag:go');
+    // From the card, DS mode stays on (the phone is upright) and the play page's controls come back. The game takes
+    // the window as it does from the picture, so it drops the card's own look until it goes back in.
+    if (docked) {
+      sendDs(true, false);
+      live.classList.remove('is-docked');
+    }
     moveTimer = window.setTimeout(() => {
       if (!playing || !frame) return;
       moves = [];
@@ -330,10 +430,12 @@ function wireLivePreview(): void {
     if (!playing || !live || !frame) return;
     playing = false;
     clearTimeout(moveTimer);
-    send('tag:stop');
-    frame.inert = true;
-    frame.tabIndex = -1;
-    live.setAttribute('aria-hidden', 'true');
+    // Back into the card it came from, still playing there; otherwise back to the picture, quiet again.
+    if (docked) {
+      sendDs(true, true);
+      live.classList.add('is-docked');
+    } else send('tag:stop');
+    setHands(docked);
     // Shrink back down onto the big picture while the page rises again, then the game sits in it as before.
     // Going back mid-opening turns it around from wherever it has got to.
     const now = whereNow();
@@ -371,6 +473,7 @@ function wireLivePreview(): void {
       },
       () => {},
     );
+    if (docked) return;
     play?.focus({ preventScroll: true });
     idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
   }
@@ -385,7 +488,10 @@ function wireLivePreview(): void {
     const type = (event.data as { type?: unknown } | null)?.type;
     // The game's back button: step back through history, so the address goes back too (popstate does the rest).
     if (type === 'tag:exit' && playing) history.back();
-    else if (type === 'tag:preview-ready') ready = true;
+    else if (type === 'tag:preview-ready') {
+      ready = true;
+      if (goWhenReady) goInCard();
+    }
     // The game's first screen is up: show it playing in the picture (never its blank loading screen).
     else if (type === 'tag:preview-shown') {
       live?.classList.add('is-shown');
@@ -397,6 +503,10 @@ function wireLivePreview(): void {
       leave();
       return;
     }
+    const dockState = (event.state as { tagDock?: unknown } | null)?.tagDock === true;
+    // Back from the game in the card: the card again. Forward to it: the game in the card again.
+    if (docked && !dockState) return dockOut();
+    if (!docked && dockState) return dockIn(-1, false);
     // Forward again after Back: the address is the play page's once more, so the game must be on screen to match it.
     // Open the game in the picture if it is still loaded; otherwise load the play page the address names.
     if ((event.state as { tagPlay?: unknown } | null)?.tagPlay !== true) return;
@@ -409,9 +519,12 @@ function wireLivePreview(): void {
       playing = false;
       body.classList.remove('is-playing', 'is-launching', 'is-closing');
     }
+    if (event.persisted && docked) dockOut();
   });
   // Keep the game on the picture as the layout changes (rotation, window size, fonts, the gallery's thumbnails).
-  new ResizeObserver(() => !playing && placeOnPicture()).observe(stage);
+  const resized = new ResizeObserver(() => !playing && placeOnPicture());
+  resized.observe(stage);
+  resized.observe(dockScreen);
   addEventListener('resize', () => !playing && placeOnPicture());
   new MutationObserver(syncShown).observe(firstSlide, { attributes: true, attributeFilter: ['hidden'] });
 
@@ -421,6 +534,7 @@ function wireLivePreview(): void {
   let startTimer = 0;
   const idle = (f: () => void) => (window.requestIdleCallback ?? ((g: () => void) => setTimeout(g, 300)))(f, { timeout: 1500 });
   const startSoon = () => {
+    if (!auto) return;
     clearTimeout(startTimer);
     startTimer = window.setTimeout(() => {
       if (document.visibilityState === 'visible') idle(create);
@@ -434,6 +548,153 @@ function wireLivePreview(): void {
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && !live) startSoon();
+  });
+
+  dock.querySelector('.gp-dock-close')!.addEventListener('click', () => {
+    // The history entry the swipe added goes too; popstate turns the card round.
+    if ((history.state as { tagDock?: unknown } | null)?.tagDock === true) history.back();
+    else dockOut();
+  });
+  dock.querySelector('.gp-dock-full')!.addEventListener('click', () => {
+    if (ready) enter();
+  });
+  wireSwipe(card, () => live, (dir) => dockIn(dir), () => playing || docked, dock.querySelector('.gp-dock-bar')!, () => docked && !playing, () => dock.querySelector<HTMLButtonElement>('.gp-dock-close')!.click());
+  addSwipeHint(play);
+}
+
+/**
+ * Where an element sits on the page as laid out, ignoring any moves playing on it or its parents (a card part way
+ * through a swipe), so the game is placed where the element ends up rather than where it is at that moment.
+ */
+function pageBox(el: HTMLElement): { x: number; y: number; w: number; h: number } {
+  let x = 0;
+  let y = 0;
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) {
+    x += e.offsetLeft + (e === el ? 0 : e.clientLeft);
+    y += e.offsetTop + (e === el ? 0 : e.clientTop);
+  }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
+
+/** Phones only: a coarse pointer on a screen narrower than the two-column layout. */
+const SWIPE_MEDIA = '(pointer: coarse) and (max-width: 859px)';
+/** How far a finger must go sideways, in CSS pixels, to turn the card. */
+const SWIPE_PX = 64;
+
+/** The strip on top of the card while the game plays in it, and the screen the game sits on below it. */
+function makeDock(name: string): HTMLDivElement {
+  const dock = document.createElement('div');
+  dock.className = 'gp-dock';
+  dock.hidden = true;
+  const bar = document.createElement('div');
+  bar.className = 'gp-dock-bar';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'gp-dock-btn gp-dock-close';
+  close.innerHTML = '<span aria-hidden="true">←</span> Card';
+  close.setAttribute('aria-label', `Close ${name} and show its card`);
+  const title = document.createElement('span');
+  title.className = 'gp-dock-title';
+  title.textContent = name;
+  const full = document.createElement('button');
+  full.type = 'button';
+  full.className = 'gp-dock-btn gp-dock-full';
+  full.innerHTML = 'Full screen <span aria-hidden="true">⤢</span>';
+  bar.append(close, title, full);
+  const screen = document.createElement('div');
+  screen.className = 'gp-dock-screen';
+  const wait = document.createElement('p');
+  wait.className = 'gp-dock-wait';
+  wait.textContent = 'Loading the game…';
+  screen.append(wait);
+  dock.append(bar, screen);
+  return dock;
+}
+
+/** A line under Play now, on phones, saying the card can be swiped. */
+function addSwipeHint(play: HTMLElement): void {
+  const hint = document.createElement('p');
+  hint.className = 'gp-swipe-hint';
+  hint.innerHTML = '<span aria-hidden="true">⇆</span> Or swipe this card to play right here';
+  play.closest('.gp-actions')?.after(hint);
+}
+
+/**
+ * A sideways swipe on the card (or on the game's picture, which sits over it) turns the card into the game. The card
+ * follows the finger a little while it moves and springs back if the swipe stops short. Up and down still scroll the
+ * page, and the screenshot strip still scrolls sideways. Once the game is in the card, a sideways swipe on the strip
+ * above it turns it back.
+ */
+function wireSwipe(
+  card: HTMLElement,
+  live: () => HTMLElement | null,
+  turn: (dir: number) => void,
+  busy: () => boolean,
+  bar: HTMLElement,
+  docked: () => boolean,
+  back: () => void,
+): void {
+  const phone = matchMedia(SWIPE_MEDIA);
+  let x0 = 0;
+  let y0 = 0;
+  let dx = 0;
+  /** 'x' once the finger is clearly going sideways, 'y' once it's scrolling, null until it's clear. */
+  let axis: 'x' | 'y' | null = null;
+  let mode: 'turn' | 'back' | null = null;
+  const moving = () => [card, live()].filter((el): el is HTMLElement => !!el);
+  const follow = (px: number) => {
+    for (const el of moving()) el.style.transform = px ? `translateX(${px}px)` : '';
+  };
+  const springBack = () => {
+    for (const el of moving()) {
+      const from = el.style.transform;
+      el.style.transform = '';
+      if (from) el.animate([{ transform: from }, { transform: 'none' }], { duration: 260, easing: LIVE_EASE });
+    }
+  };
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      mode = null;
+      if (!phone.matches || e.touches.length !== 1) return;
+      const t = e.target as Element;
+      if (docked()) {
+        if (bar.contains(t)) mode = 'back';
+      } else if (!busy() && (card.contains(t) || live()?.contains(t)) && !t.closest('.gp-thumbs, video, .gp-dock')) {
+        mode = 'turn';
+      }
+      if (!mode) return;
+      x0 = e.touches[0].clientX;
+      y0 = e.touches[0].clientY;
+      dx = 0;
+      axis = null;
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!mode || e.touches.length !== 1) return;
+      dx = e.touches[0].clientX - x0;
+      const dy = e.touches[0].clientY - y0;
+      if (!axis && Math.hypot(dx, dy) > 10) axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+      if (axis === 'x' && mode === 'turn') follow(dx * 0.45);
+    },
+    { passive: true },
+  );
+  const end = () => {
+    if (!mode) return;
+    const was = mode;
+    mode = null;
+    if (axis !== 'x') return follow(0);
+    if (Math.abs(dx) < SWIPE_PX) return was === 'turn' ? springBack() : undefined;
+    if (was === 'turn') turn(Math.sign(dx));
+    else back();
+  };
+  document.addEventListener('touchend', end, { passive: true });
+  document.addEventListener('touchcancel', () => {
+    if (mode === 'turn') springBack();
+    mode = null;
   });
 }
 

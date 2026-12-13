@@ -1,6 +1,7 @@
 import '../style.css';
 import { el } from '../games';
 import { SUBMISSIONS_ENABLED, supabase } from '../account/client';
+import { drawAvatar, drawBanner } from '../profile-look-view';
 import { bootPage } from '../shared/page-boot.mjs';
 import { validateHandle } from '../shared/submission-rules.mjs';
 import type { PlayerStats } from '../shared/player-stats.mjs';
@@ -15,6 +16,8 @@ const FALLBACK = 'Something went wrong, try again.';
 interface ProfileRow {
   handle: string;
   display_name: string | null;
+  avatar?: string | null;
+  banner?: string | null;
 }
 
 /** The only submission fields this page reads. The query returns approved rows only. */
@@ -33,6 +36,8 @@ const retry = byId<HTMLButtonElement>('retry');
 const player = byId<HTMLElement>('player');
 const playerName = byId<HTMLHeadingElement>('player-name');
 const playerHandle = byId<HTMLParagraphElement>('player-handle');
+const playerBanner = byId<HTMLElement>('player-banner');
+const playerAvatar = byId<HTMLElement>('player-avatar');
 const empty = byId<HTMLParagraphElement>('empty');
 const list = byId<HTMLUListElement>('games');
 const statsSection = byId<HTMLElement>('stats');
@@ -80,6 +85,9 @@ function gameItem(row: GameRow): HTMLLIElement {
 function showPlayer(profile: ProfileRow, games: GameRow[]): void {
   const displayName = profile.display_name?.trim() ?? '';
   if (playerName) playerName.textContent = displayName || `@${profile.handle}`;
+  // drawBanner and drawAvatar only turn known presets and the site's own upload addresses into pictures.
+  if (playerBanner) drawBanner(playerBanner, profile.banner);
+  if (playerAvatar) drawAvatar(playerAvatar, profile.avatar, profile.display_name, profile.handle);
   if (playerHandle) {
     playerHandle.textContent = `@${profile.handle}`;
     playerHandle.hidden = displayName === '';
@@ -125,8 +133,12 @@ async function load(): Promise<void> {
       return;
     }
 
-    // Anyone can read profile handles and display names under RLS. Only handle and display_name are selected.
-    const profileReply = await supabase.from('profiles').select('handle, display_name').eq('handle', handle).maybeSingle();
+    // Anyone can read profile handles, display names and looks under RLS. Only those columns are selected.
+    let profileReply = await supabase.from('profiles').select('handle, display_name, avatar, banner').eq('handle', handle).maybeSingle();
+    // 42703 is "no such column": the looks migration (0005) has not run yet. Read the profile without its looks.
+    if (profileReply.error?.code === '42703') {
+      profileReply = await supabase.from('profiles').select('handle, display_name').eq('handle', handle).maybeSingle();
+    }
     if (profileReply.error) throw new Error('profile read failed');
     const profile = profileReply.data as ProfileRow | null;
     if (!profile) {

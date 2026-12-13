@@ -27,6 +27,9 @@
         margin: 0 0 1rem;
         font-weight: 700;
       }
+      .profile-look {
+        margin-top: 0.75rem;
+      }
       .profile-name {
         margin: 0.5rem 0 0.25rem;
         font-family: var(--font-display);
@@ -99,6 +102,10 @@
       <p id="notice" class="profile-notice" role="status" aria-live="polite" hidden></p>
       <button id="retry" class="btn btn-ghost" type="button" hidden>Try again</button>
       <section id="player" hidden>
+        <div class="look-card profile-look">
+          <div id="player-banner" class="look-banner"></div>
+          <div id="player-avatar" class="look-avatar"></div>
+        </div>
         <h1 id="player-name" class="profile-name"></h1>
         <p id="player-handle" class="profile-handle" hidden></p>
         <h2 class="profile-subhead">Games</h2>
