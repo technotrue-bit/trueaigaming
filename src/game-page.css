@@ -729,10 +729,6 @@ summary.gp-menu-head:hover h4 {
   overflow: hidden;
   background: #000;
 }
-.gp-dock-wait {
-  margin: 0;
-  color: rgb(255 255 255 / 0.7);
-}
 /* The game on the card's screen: always shown (even before its first screen is up, so the visitor sees it load), and
    played by hand there. */
 .gp-live.is-docked,
@@ -752,6 +748,8 @@ summary.gp-menu-head:hover h4 {
   position: fixed;
   z-index: 61;
   border-radius: 0;
+  /* The pop out of the picture and the shrink back are transforms from the game's top left corner (dockIn, dockOut). */
+  transform-origin: 0 0;
 }
 .gp-live:not(.is-docked) {
   touch-action: pan-y;
