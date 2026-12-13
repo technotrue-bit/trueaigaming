@@ -67,6 +67,8 @@ function wireMenus(): void {
 const LIVE_IDLE_MS = 3 * 60 * 1000;
 const LIVE_OPEN_MS = 480;
 const LIVE_CLOSE_MS = 420;
+/** How long a visitor stays on a game's page before its game starts loading in the picture. */
+const LIVE_SETTLE_MS = 1200;
 /** Snappy and liquid: off the mark at once, then a long soft settle, like a drop spreading. */
 const LIVE_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
@@ -197,23 +199,41 @@ function wireLivePreview(): void {
     };
   }
 
+  /** The page behind the game: everything in <body> but the game and scripts. */
+  function pageEls(): HTMLElement[] {
+    return [...body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== live && el.tagName !== 'SCRIPT');
+  }
+
   /** The page behind sinks back and fades as the game comes forward (and rises again as it goes back). */
   function pageFrames(): { el: HTMLElement; frames: Keyframe[] }[] {
     const r = stage!.getBoundingClientRect();
-    return [...body.children]
-      .filter((el): el is HTMLElement => el instanceof HTMLElement && el !== live && el.tagName !== 'SCRIPT')
-      .map((el) => {
-        const box = el.getBoundingClientRect();
-        // Sink toward the picture, so the page seems to fall away behind the game growing out of it.
-        const origin = `${r.left + r.width / 2 - box.left}px ${r.top + r.height / 2 - box.top}px`;
-        return {
-          el,
-          frames: [
-            { opacity: 1, transform: 'scale(1)', transformOrigin: origin },
-            { opacity: 0, transform: 'scale(0.9)', transformOrigin: origin },
-          ],
-        };
-      });
+    return pageEls().map((el) => {
+      const box = el.getBoundingClientRect();
+      // Sink toward the picture, so the page seems to fall away behind the game growing out of it.
+      const origin = `${r.left + r.width / 2 - box.left}px ${r.top + r.height / 2 - box.top}px`;
+      return {
+        el,
+        frames: [
+          { opacity: 1, transform: 'scale(1)', transformOrigin: origin },
+          { opacity: 0, transform: 'scale(0.9)', transformOrigin: origin },
+        ],
+      };
+    });
+  }
+
+  /**
+   * Where everything is right now while a move is playing, so a quick tap back the other way turns the move around from
+   * there instead of jumping to its start. Null when nothing is moving.
+   */
+  function whereNow(): { transform: string; clip: string; page: Map<HTMLElement, Keyframe> } | null {
+    if (!live || !moves.some((a) => a.playState === 'running')) return null;
+    const cs = getComputedStyle(live);
+    const page = new Map<HTMLElement, Keyframe>();
+    for (const el of pageEls()) {
+      const s = getComputedStyle(el);
+      page.set(el, { opacity: s.opacity, transform: s.transform === 'none' ? 'scale(1)' : s.transform });
+    }
+    return { transform: cs.transform === 'none' ? 'none' : cs.transform, clip: cs.clipPath === 'none' ? 'inset(0px 0px round 0px)' : cs.clipPath, page };
   }
 
   let moves: Animation[] = [];
@@ -267,6 +287,8 @@ function wireLivePreview(): void {
     clearTimeout(moveTimer);
     live.removeAttribute('aria-hidden');
     // Fill the window at once, shrunk onto the picture, then swell out to the whole window while the page sinks back.
+    // A quick Play right after going back turns the closing around from wherever it has got to.
+    const now = whereNow();
     stopMoves();
     const from = startOnPicture();
     body.classList.remove('is-closing');
@@ -274,14 +296,22 @@ function wireLivePreview(): void {
     const opts = { duration: LIVE_OPEN_MS, easing: LIVE_EASE };
     moves = [
       live.animate(
-        [
-          { transform: from.transform, clipPath: from.clip, offset: 0 },
-          { clipPath: from.mid, offset: 0.45 },
-          { transform: 'none', clipPath: 'inset(0px 0px round 0px)', offset: 1 },
-        ],
+        now
+          ? [
+              { transform: now.transform, clipPath: now.clip },
+              { transform: 'none', clipPath: 'inset(0px 0px round 0px)' },
+            ]
+          : [
+              { transform: from.transform, clipPath: from.clip, offset: 0 },
+              { clipPath: from.mid, offset: 0.45 },
+              { transform: 'none', clipPath: 'inset(0px 0px round 0px)', offset: 1 },
+            ],
         { ...opts, fill: 'backwards' },
       ),
-      ...pageFrames().map(({ el, frames }) => el.animate(frames, { duration: LIVE_OPEN_MS * 0.7, easing: LIVE_EASE })),
+      ...pageFrames().map(({ el, frames }) => {
+        const at = now?.page.get(el);
+        return el.animate(at ? [{ ...frames[0], ...at }, frames[1]] : frames, { duration: LIVE_OPEN_MS * 0.7, easing: LIVE_EASE });
+      }),
     ];
     history.pushState({ tagPlay: true }, '', playUrl.pathname + playUrl.search);
     send('tag:go');
@@ -304,6 +334,8 @@ function wireLivePreview(): void {
     frame.tabIndex = -1;
     live.setAttribute('aria-hidden', 'true');
     // Shrink back down onto the big picture while the page rises again, then the game sits in it as before.
+    // Going back mid-opening turns it around from wherever it has got to.
+    const now = whereNow();
     stopMoves();
     body.classList.remove('is-playing');
     placeOnPicture();
@@ -312,16 +344,24 @@ function wireLivePreview(): void {
     body.classList.remove('is-launching');
     const opts = { duration: LIVE_CLOSE_MS, easing: LIVE_EASE };
     const shrink = live.animate(
-      [
-        { transform: 'none', clipPath: 'inset(0px 0px round 0px)', offset: 0 },
-        { clipPath: to.mid, offset: 0.55 },
-        { transform: to.transform, clipPath: to.clip, offset: 1 },
-      ],
+      now
+        ? [
+            { transform: now.transform, clipPath: now.clip },
+            { transform: to.transform, clipPath: to.clip },
+          ]
+        : [
+            { transform: 'none', clipPath: 'inset(0px 0px round 0px)', offset: 0 },
+            { clipPath: to.mid, offset: 0.55 },
+            { transform: to.transform, clipPath: to.clip, offset: 1 },
+          ],
       { ...opts, fill: 'forwards' },
     );
     moves = [
       shrink,
-      ...pageFrames().map(({ el, frames }) => el.animate([...frames].reverse(), { duration: LIVE_CLOSE_MS, easing: LIVE_EASE })),
+      ...pageFrames().map(({ el, frames }) => {
+        const at = now?.page.get(el);
+        return el.animate(at ? [{ ...frames[1], ...at }, frames[0]] : [...frames].reverse(), { duration: LIVE_CLOSE_MS, easing: LIVE_EASE });
+      }),
     ];
     shrink.finished.then(
       () => {
@@ -366,10 +406,26 @@ function wireLivePreview(): void {
   addEventListener('resize', () => !playing && placeOnPicture());
   new MutationObserver(syncShown).observe(firstSlide, { attributes: true, attributeFilter: ['hidden'] });
 
-  // Let the page itself load first, then start the game.
-  const start = () => (window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300)))(create, { timeout: 1500 });
-  if (document.readyState === 'complete') start();
-  else window.addEventListener('load', start, { once: true });
+  /* Start the game only once the visitor has settled on this page: the page has loaded, its move in has finished, and
+     they've stayed a moment. Someone tapping quickly in and out never sets a game loading on the way through, which
+     would slow every page after it. Leaving cancels a start that hasn't happened yet. */
+  let startTimer = 0;
+  const idle = (f: () => void) => (window.requestIdleCallback ?? ((g: () => void) => setTimeout(g, 300)))(f, { timeout: 1500 });
+  const startSoon = () => {
+    clearTimeout(startTimer);
+    startTimer = window.setTimeout(() => {
+      if (document.visibilityState === 'visible') idle(create);
+    }, LIVE_SETTLE_MS);
+  };
+  if (document.readyState === 'complete') startSoon();
+  else window.addEventListener('load', startSoon, { once: true });
+  window.addEventListener('pagehide', () => clearTimeout(startTimer));
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && !live) startSoon();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !live) startSoon();
+  });
 }
 
 bootPage({
