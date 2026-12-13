@@ -18,6 +18,7 @@
  * @property {string | null} [avatar] Null, 'preset:<id>' or an uploaded picture's address (src/shared/profile-looks.mjs).
  *   Missing until supabase/migrations/0005_profile_looks.sql has run.
  * @property {string | null} [banner] As avatar.
+ * @property {boolean} [show_stats] Whether other people see the player's stats (0006_player_stats.sql). On when missing.
  */
 
 /**
@@ -68,6 +69,9 @@
  * @property {(userId: string, action: string, max: number, windowSeconds: number) => Promise<number>} takeRateLimit Records one
  *   use of action for the user when fewer than max were used in the last windowSeconds, and returns 0. Otherwise records
  *   nothing and returns the seconds until a use frees up. See supabase/migrations/0003_rate_limits.sql.
+ * @property {(handle: string) => Promise<Profile | null>} getProfileByHandle
+ * @property {(userId: string) => Promise<{ game_id: string, data: unknown }[]>} listGameSaves The player's account saves.
+ * @property {(userId: string) => Promise<{ game_id: string, seconds: number }[]>} listPlayTime The player's play time per game.
  */
 
 /**
@@ -215,6 +219,20 @@ export function createStore(client) {
       // Fails closed: anything but a whole number of seconds is an error, not a pass.
       if (typeof wait !== 'number' || !Number.isInteger(wait)) throw new Error('take_rate_limit returned no number');
       return wait;
+    },
+
+    async getProfileByHandle(handle) {
+      return unwrap(await profiles().select('*').eq('handle', handle).maybeSingle());
+    },
+
+    async listGameSaves(userId) {
+      return unwrap(await client.from('game_saves').select('game_id, data').eq('user_id', userId)) ?? [];
+    },
+
+    async listPlayTime(userId) {
+      const rows = unwrap(await client.from('play_time').select('game_id, seconds').eq('user_id', userId)) ?? [];
+      // bigint arrives as a number or, past 2^53, a string; either way a plain number for the summary.
+      return rows.map((/** @type {{ game_id: string, seconds: unknown }} */ r) => ({ game_id: r.game_id, seconds: Number(r.seconds) || 0 }));
     },
   };
 }

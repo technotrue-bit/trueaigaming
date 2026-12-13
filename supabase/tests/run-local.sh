@@ -118,6 +118,15 @@ if [ "$STATUS" != 0 ] || [ "$(echo "$RESULT" | tail -n 1)" != "profile looks ok"
   exit 1
 fi
 
+# Player stats: play time grants, the add_play_time cap and the show_stats column. The last line must be "player stats ok".
+RESULT="$("$PSQL" -X -q -tA -v ON_ERROR_STOP=1 -f "$HERE/player-stats-check.sql" 2>&1)"
+STATUS=$?
+echo "$RESULT" | tail -n 5
+if [ "$STATUS" != 0 ] || [ "$(echo "$RESULT" | tail -n 1)" != "player stats ok" ]; then
+  echo "run-local.sh: the player stats checks FAILED" >&2
+  exit 1
+fi
+
 # Concurrency. SESSIONS psql sessions run in parallel, wait for a shared start time, then each try ATTEMPTS inserts
 # for the same owner as the service role (the API is the only writer; authenticated has no insert grant). The caps are triggers that take a per-owner advisory lock, so the totals must be exact.
 SESSIONS=4

@@ -466,6 +466,16 @@
           <p class="account-hint">Uploads are cropped to fit and shrunk before they are sent. Keep them friendly: they are public.</p>
           <p id="looks-status" class="account-status" role="status"></p>
         </div>
+        <section id="my-stats" class="stats" aria-labelledby="my-stats-head" hidden>
+          <h2 id="my-stats-head" class="account-subhead">Stats and badges</h2>
+          <p class="stats-note">From your signed-in play. Time counts while a game is on screen.</p>
+          <div id="my-stats-body"></div>
+          <label id="show-stats-row" class="stats-toggle" hidden>
+            <input id="show-stats" type="checkbox" />
+            <span>Show my stats and badges on <a id="public-profile" href="/">my public profile</a></span>
+          </label>
+          <p id="stats-status" class="account-status" role="status"></p>
+        </section>
         <h2 class="account-subhead">Delete account</h2>
         <p>Deleting your account also removes all your games.</p>
         <div class="account-actions">
