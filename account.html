@@ -134,6 +134,97 @@
       .account-back {
         margin: 0;
       }
+      /* Profile look: preview, then a grid of choices for each. Each choice is a radio, so arrow keys move between them. */
+      .looks {
+        display: grid;
+        gap: 0.9rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgb(185 166 221 / 0.2);
+      }
+      .look-picker {
+        display: grid;
+        gap: 0.6rem;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        min-width: 0;
+      }
+      .look-picker legend {
+        margin-bottom: 0.5rem;
+        padding: 0;
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+      .look-options {
+        display: grid;
+        gap: 0.5rem;
+      }
+      .look-options-avatar {
+        grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+      }
+      .look-options-banner {
+        grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+      }
+      .look-option {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        border: 3px solid transparent;
+        border-radius: 12px;
+        cursor: pointer;
+        background: var(--bg);
+      }
+      .look-options-avatar .look-option {
+        aspect-ratio: 1;
+        border-radius: 50%;
+      }
+      .look-options-banner .look-option {
+        aspect-ratio: 3 / 1;
+      }
+      .look-option .look-swatch {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+        color: var(--text);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-align: center;
+      }
+      .look-option img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .look-option:hover {
+        border-color: rgb(41 243 255 / 0.5);
+      }
+      .look-option:has(input:checked) {
+        border-color: var(--cyan);
+        box-shadow: 0 0 0 2px var(--bg), 0 0 12px rgb(41 243 255 / 0.6);
+      }
+      .look-option:has(input:focus-visible) {
+        outline: 3px solid var(--yellow);
+        outline-offset: 2px;
+      }
+      .look-option input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .look-upload {
+        justify-self: start;
+        cursor: pointer;
+      }
+      .look-upload:has(input:focus-visible) {
+        outline: 3px solid var(--yellow);
+        outline-offset: 2px;
+      }
+      .looks.is-busy .look-picker {
+        opacity: 0.6;
+        pointer-events: none;
+      }
       /* Sign in and create account share one card, switched by the tabs at its top. */
       .auth-card {
         gap: 1.1rem;
@@ -348,6 +439,32 @@
           <a class="btn btn-primary" href="/submit">Submit a game</a>
           <a class="btn btn-ghost" href="/account/submissions">My games</a>
           <button id="sign-out" class="btn btn-ghost" type="button">Sign out</button>
+        </div>
+        <div id="looks" class="looks">
+          <h2 class="account-subhead">Profile look</h2>
+          <p class="account-hint">Pick a game character and a banner, or upload your own. Everyone can see them on <a id="looks-profile-link" href="/">your profile</a>.</p>
+          <div class="look-card" aria-hidden="true">
+            <div id="look-preview-banner" class="look-banner"></div>
+            <div id="look-preview-avatar" class="look-avatar"></div>
+          </div>
+          <fieldset class="look-picker">
+            <legend>Profile picture</legend>
+            <div id="avatar-options" class="look-options look-options-avatar"></div>
+            <label class="btn btn-ghost look-upload">
+              Upload a picture
+              <input id="avatar-file" class="visually-hidden" type="file" accept="image/*" />
+            </label>
+          </fieldset>
+          <fieldset class="look-picker">
+            <legend>Banner</legend>
+            <div id="banner-options" class="look-options look-options-banner"></div>
+            <label class="btn btn-ghost look-upload">
+              Upload a banner
+              <input id="banner-file" class="visually-hidden" type="file" accept="image/*" />
+            </label>
+          </fieldset>
+          <p class="account-hint">Uploads are cropped to fit and shrunk before they are sent. Keep them friendly: they are public.</p>
+          <p id="looks-status" class="account-status" role="status"></p>
         </div>
         <h2 class="account-subhead">Delete account</h2>
         <p>Deleting your account also removes all your games.</p>

@@ -5,6 +5,7 @@ import { checkSignupAge, validateDisplayName, validateHandle, validatePassword }
 import { ApiError, apiFetch } from './api';
 import { CaptchaError, CaptchaSlot } from './captcha';
 import { SUBMISSIONS_ENABLED, supabase } from './client';
+import { showLooks, wireLooks, type LookProfile } from './looks';
 
 const CLOSED = "Sharing your own game isn't open yet. Check back soon.";
 const LOADING = 'Loading…';
@@ -22,7 +23,7 @@ const SCREENS: Screen[] = ['signed-out', 'unverified', 'verified', 'handle-setup
 /** The profile routes reply with { ok: true, profile } for GET and POST. */
 interface ProfileReply {
   ok: true;
-  profile: { handle: string };
+  profile: LookProfile;
 }
 
 /** The address the verify panel resends to. Kept in memory only. */
@@ -194,6 +195,7 @@ async function showVerified(): Promise<void> {
   }
   handleText.textContent = reply.profile.handle;
   showScreen('verified');
+  showLooks(reply.profile);
 }
 
 /** Shows the panel that matches the stored session. Never throws. Failures show in the notice. */
@@ -378,10 +380,12 @@ function wire(): void {
       });
       handleText.textContent = reply.profile.handle;
       showScreen('verified');
+      showLooks(reply.profile);
     });
   });
 
   handleSignOut.addEventListener('click', () => signOutFrom(handleSignOut, statusEls.handle));
+  wireLooks();
 
   newPasswordForm.addEventListener('submit', (event) => {
     event.preventDefault();

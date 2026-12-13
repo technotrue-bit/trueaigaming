@@ -109,6 +109,15 @@ if [ "$STATUS" != 0 ] || [ "$(echo "$RESULT" | tail -n 1)" != "rate limits ok" ]
   exit 1
 fi
 
+# Profile looks: the avatar and banner shapes, and who may read and write them. The last line must be "profile looks ok".
+RESULT="$("$PSQL" -X -q -tA -v ON_ERROR_STOP=1 -f "$HERE/profile-looks-check.sql" 2>&1)"
+STATUS=$?
+echo "$RESULT" | tail -n 5
+if [ "$STATUS" != 0 ] || [ "$(echo "$RESULT" | tail -n 1)" != "profile looks ok" ]; then
+  echo "run-local.sh: the profile looks checks FAILED" >&2
+  exit 1
+fi
+
 # Concurrency. SESSIONS psql sessions run in parallel, wait for a shared start time, then each try ATTEMPTS inserts
 # for the same owner as the service role (the API is the only writer; authenticated has no insert grant). The caps are triggers that take a per-owner advisory lock, so the totals must be exact.
 SESSIONS=4
