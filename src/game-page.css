@@ -586,11 +586,9 @@ summary.gp-menu-head:hover h4 {
 
 /* ---------- Live preview: the game plays in the first big picture (wireLivePreview in game-page.ts) ----------
    Once its first screen is up the game fades in over the gallery's first slide, sitting on the page so it scrolls with
-   it. Play (or a tap on it) fills the window at once but shows only the part over the picture, then opens that out to
-   the whole window while the page fades; Back closes it down onto the picture again. Only the clip and opacity
-   animate. */
+   it. Play (or a tap on it) swells it out of the picture to the whole window while the page sinks back; Back shrinks
+   it down onto the picture again. */
 .gp-live {
-  --from: inset(0);
   position: absolute;
   top: var(--y, 0);
   left: var(--x, 0);
@@ -624,8 +622,8 @@ summary.gp-menu-head:hover h4 {
   border: 0;
   pointer-events: none;
 }
-/* Play pressed (or closing again): the game fills the window, shown through a window that opens or closes. */
-.is-arming .gp-live,
+/* Play pressed (or closing again): the game fills the window. The swell out of the picture, and the page sinking back
+   behind it, are animated in game-page.ts (transform and clip only, with the page's opacity). */
 .is-launching .gp-live,
 .is-closing .gp-live {
   position: fixed;
@@ -637,17 +635,8 @@ summary.gp-menu-head:hover h4 {
   cursor: auto;
   opacity: 1;
   visibility: visible;
-  clip-path: var(--from);
-  transition: clip-path 0.5s cubic-bezier(0.3, 0.7, 0.2, 1);
-}
-.is-arming .gp-live {
+  transform-origin: 0 0;
   transition: none;
-}
-.is-launching .gp-live {
-  clip-path: inset(0 round 0);
-}
-body > :not(.gp-live) {
-  transition: opacity 0.35s ease;
 }
 .is-launching > :not(.gp-live) {
   opacity: 0;

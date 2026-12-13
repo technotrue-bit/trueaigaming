@@ -29,6 +29,10 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <!-- Smooth page changes: page-moves.js listens before the page first shows; the cards are in place before it does. -->
+    <script src="/page-moves.js"></script>
+    <link rel="expect" href="#games" blocking="render" />
+    <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/games/*"},"eagerness":"moderate"}]}</script>
   </head>
   <body>
     <a class="skip" href="#games">Skip to games</a>

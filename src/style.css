@@ -941,6 +941,45 @@ a {
   text-decoration: underline;
 }
 
+/* Smooth page changes across the site (public/page-moves.js picks what carries over). Snappy and liquid: the old page
+   slips away fast, the new one settles in softly, and a game's picture flows from its card into its page and back. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root) {
+    animation: tag-page-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  ::view-transition-new(root) {
+    animation: tag-page-in 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  ::view-transition-group(game-media) {
+    animation-duration: 440ms;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  ::view-transition-old(game-media),
+  ::view-transition-new(game-media) {
+    height: 100%;
+    object-fit: cover;
+    animation-duration: 260ms;
+  }
+  .game-page .gp-stage {
+    view-transition-name: game-media;
+  }
+}
+@keyframes tag-page-out {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@keyframes tag-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(1.01);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
