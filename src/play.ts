@@ -122,8 +122,9 @@ function fitFrame(landscape: boolean): void {
     : { w: currentGame?.minWidth ?? DEFAULT_MIN.portrait.w, h: currentGame?.minHeight ?? DEFAULT_MIN.portrait.h };
   // Measure the wrapper itself: it is the usable area as laid out by CSS (stage minus safe-area insets).
   const { width: uw, height: uh } = frameWrap.getBoundingClientRect();
-  // Inside the game page's card the game plays in its upright DS layout, made for phones of any width: never scaled.
-  const fit = root.classList.contains('is-in-card') ? 1 : Math.min(1, uw / min.w, uh / min.h);
+  // Played after a swipe on the game page, upright, the game is in its DS layout, made for phones of any width: never
+  // scaled. (Still in the wide picture, mid swipe, it keeps the picture's scaling.)
+  const fit = root.classList.contains('is-in-card') && uh > uw ? 1 : Math.min(1, uw / min.w, uh / min.h);
 
   if (!frame || fit >= 1 || uw <= 0 || uh <= 0) {
     frameWrap.classList.remove('is-scaled');
