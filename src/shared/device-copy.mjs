@@ -51,3 +51,13 @@ export function writeCopy(storage, gameId, copy) {
     return false;
   }
 }
+
+/**
+ * One write from the game, made against what is in storage now rather than a copy read earlier. Two play pages for the
+ * same game (a game page's live preview and a play tab, say) then never put back each other's older values.
+ * Returns false when the write breaks the limits or the browser refused it.
+ */
+export function putNow(storage, gameId, key, value) {
+  const next = applyPut(readCopy(storage, gameId), key, value);
+  return next !== null && writeCopy(storage, gameId, next);
+}

@@ -55,7 +55,24 @@
           var move = window.__tagMove;
           if (g.m && typeof move === 'string' && /^#move=[A-Za-z0-9_-]+$/.test(move)) src += move;
           window.__tagEarly = [];
-          window.addEventListener('message', function (e) { if (window.__tagEarly) window.__tagEarly.push(e); });
+          var origin = new URL(src).origin;
+          window.addEventListener('message', function (e) {
+            // The game's save on this device (see src/shared/device-copy.mjs) goes back at once: the game waits only
+            // 1.5 s for it and starts without the save after that, and play.ts can take longer to load on a phone.
+            var m = e.data;
+            if (g.c && !window.__tagMirrorSent && e.source === f.contentWindow && e.origin === origin && m && m.type === 'tag:hello' && m.game === id) {
+              var copy = {};
+              try {
+                var saved = JSON.parse(localStorage.getItem('tag:device:' + id) || 'null');
+                if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+                  for (var k in saved) if (Object.prototype.hasOwnProperty.call(saved, k) && typeof saved[k] === 'string') copy[k] = saved[k];
+                }
+              } catch (err) {}
+              f.contentWindow.postMessage({ type: 'tag:mirror', game: id, v: 1, data: copy }, origin);
+              window.__tagMirrorSent = window.__tagMirrored = true;
+            }
+            if (window.__tagEarly) window.__tagEarly.push(e);
+          });
           var f = document.createElement('iframe');
           f.className = 'game-frame';
           f.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-write; accelerometer; gyroscope; screen-wake-lock; web-share; xr-spatial-tracking');

@@ -122,10 +122,10 @@ function speed(initial: Game[]): Plugin {
           out = out.replace('</head>', () => `  ${hints}\n  </head>`);
         }
         if (ctx.path === '/play.html') {
-          const map: Record<string, { u: string; d?: 1; m?: 1 }> = {};
+          const map: Record<string, { u: string; d?: 1; m?: 1; c?: 1 }> = {};
           for (const g of games) {
             if (g.external) continue;
-            map[g.id] = { u: g.playUrl, ...(g.daily ? { d: 1 as const } : {}), ...(g.moveCode ? { m: 1 as const } : {}) };
+            map[g.id] = { u: g.playUrl, ...(g.daily ? { d: 1 as const } : {}), ...(g.moveCode ? { m: 1 as const } : {}), ...(g.cloudSave || g.deviceCopy ? { c: 1 as const } : {}) };
           }
           const json = JSON.stringify(map).replace(/</g, '\\u003c');
           out = out.replace('/*__GAME_MAP__*/{}', () => json);
