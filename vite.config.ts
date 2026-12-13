@@ -122,7 +122,8 @@ function speed(initial: Game[]): Plugin {
           out = out.replace('</head>', () => `  ${hints}\n  </head>`);
         }
         if (ctx.path === '/play.html') {
-          // u, d and m start the frame early. The rest lets play.ts run the game from this map alone when games.json
+          // u, d and m start the frame early, and c (the game keeps a device copy: cloudSave or deviceCopy) lets play.html
+          // answer the game's first tag:hello. The rest lets play.ts run the game from this map alone when games.json
           // can't be fetched (bakedGame in play.ts), since both come from this same list.
           const map: Record<string, Record<string, string | number>> = {};
           const flag = (on: unknown, key: string) => (on === true ? { [key]: 1 } : {});
@@ -134,7 +135,8 @@ function speed(initial: Game[]): Plugin {
               n: g.name,
               ...flag(g.daily, 'd'),
               ...flag(g.moveCode, 'm'),
-              ...flag(g.cloudSave, 'c'),
+              ...flag(g.cloudSave || g.deviceCopy, 'c'),
+              ...flag(g.cloudSave, 's'),
               ...flag(g.deviceCopy, 'v'),
               ...flag(g.online, 'o'),
               ...size(g.minWidth, 'w'),

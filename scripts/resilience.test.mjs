@@ -65,7 +65,7 @@ test('home: a failed refresh keeps the prerendered cards', () => {
 test('play page: the built-in map carries what play.ts needs to run a game without games.json', () => {
   assert.match(read('play.html'), /window\.__tagGameMap = map;/);
   const config = read('vite.config.ts');
-  for (const key of ['u', 'n', 'd', 'm', 'c', 'v', 'o', 'w', 'h', 'lw', 'lh']) assert.ok(config.includes(`'${key}'`) || config.includes(`${key}:`), key);
+  for (const key of ['u', 'n', 'd', 'm', 'c', 's', 'v', 'o', 'w', 'h', 'lw', 'lh']) assert.ok(config.includes(`'${key}'`) || config.includes(`${key}:`), key);
   const play = read('src/play.ts');
   assert.match(play, /function bakedGame\(/);
   assert.match(play, /if \(currentGame \|\| frameWrap\.querySelector\('iframe\.game-frame'\)\) return;/);
