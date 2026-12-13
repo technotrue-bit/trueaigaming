@@ -316,8 +316,62 @@ function frameSrc(game: Game): string {
   return url.href;
 }
 
+/** One entry of the id -> game map play.html has built in (vite.config.ts writes it from the same list as games.json). */
+interface BakedGame {
+  u?: unknown;
+  n?: unknown;
+  d?: unknown;
+  m?: unknown;
+  c?: unknown;
+  v?: unknown;
+  o?: unknown;
+  w?: unknown;
+  h?: unknown;
+  lw?: unknown;
+  lh?: unknown;
+}
+
+/** The game from play.html's built-in map, for when games.json can't be fetched. Undefined when the id isn't there. */
+function bakedGame(gameId: string | null): Game | undefined {
+  const map = (window as { __tagGameMap?: Record<string, BakedGame> }).__tagGameMap;
+  if (!gameId || !map || !Object.prototype.hasOwnProperty.call(map, gameId)) return undefined;
+  const g = map[gameId];
+  if (typeof g?.u !== 'string' || !g.u.startsWith('https://')) return undefined;
+  const size = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 200 && v <= 4000 ? Math.round(v) : undefined);
+  const on = (v: unknown) => (v === 1 ? true : undefined);
+  return {
+    id: gameId,
+    name: typeof g.n === 'string' && g.n.trim() ? g.n : 'Game',
+    description: '',
+    playUrl: g.u,
+    thumbnail: '',
+    status: 'live',
+    daily: on(g.d),
+    moveCode: on(g.m),
+    cloudSave: on(g.c),
+    deviceCopy: on(g.v),
+    online: on(g.o),
+    minWidth: size(g.w),
+    minHeight: size(g.h),
+    minWidthLandscape: size(g.lw),
+    minHeightLandscape: size(g.lh),
+  };
+}
+
+/** The list from games.json, or, if it still can't be fetched after retries, this game from the built-in map. */
+async function findGame(): Promise<Game | undefined> {
+  try {
+    return (await loadGames()).find((g) => g.id === id);
+  } catch (err) {
+    const baked = bakedGame(id);
+    if (!baked) throw err;
+    console.warn('games.json could not be fetched; playing from the list built into this page.', err);
+    return baked;
+  }
+}
+
 async function loadGame(): Promise<void> {
-  const game = (await loadGames()).find((g) => g.id === id);
+  const game = await findGame();
   if (!game) {
     showMessage('Game not found', "We couldn't find that game. It may have moved.");
   } else if (game.external) {
@@ -372,6 +426,8 @@ bootPage({
   start: loadGame,
   onError(err) {
     console.error(err);
+    // A game that is already playing stays: replacing it with a notice would throw away the player's game.
+    if (currentGame || frameWrap.querySelector('iframe.game-frame')) return;
     showMessage('Something broke', 'Could not load the game list. Please refresh.');
   },
 });

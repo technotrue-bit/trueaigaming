@@ -280,7 +280,8 @@ function wireLivePreview(): void {
     idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
   }
 
-  function enter(): void {
+  /** push: add the play page's address to history. Off when Forward has already put the address back. */
+  function enter(push = true): void {
     if (!live || !frame || playing) return;
     playing = true;
     clearTimeout(idleTimer);
@@ -313,7 +314,7 @@ function wireLivePreview(): void {
         return el.animate(at ? [{ ...frames[0], ...at }, frames[1]] : frames, { duration: LIVE_OPEN_MS * 0.7, easing: LIVE_EASE });
       }),
     ];
-    history.pushState({ tagPlay: true }, '', playUrl.pathname + playUrl.search);
+    if (push) history.pushState({ tagPlay: true }, '', playUrl.pathname + playUrl.search);
     send('tag:go');
     moveTimer = window.setTimeout(() => {
       if (!playing || !frame) return;
@@ -391,8 +392,16 @@ function wireLivePreview(): void {
       doneLoading(true);
     }
   });
-  window.addEventListener('popstate', () => {
-    if (playing) leave();
+  window.addEventListener('popstate', (event) => {
+    if (playing) {
+      leave();
+      return;
+    }
+    // Forward again after Back: the address is the play page's once more, so the game must be on screen to match it.
+    // Open the game in the picture if it is still loaded; otherwise load the play page the address names.
+    if ((event.state as { tagPlay?: unknown } | null)?.tagPlay !== true) return;
+    if (live && frame && ready) enter(false);
+    else location.replace(location.href);
   });
   // Coming back to this page from the browser's cache after leaving it some other way: start clean.
   window.addEventListener('pageshow', (event) => {

@@ -171,8 +171,13 @@ bootPage({
   setup: wireGrid,
   start: fillGrid,
   onError(err) {
-    console.error(err);
-    grid.replaceChildren(el('li', { class: 'empty' }, 'Could not load the game list. Please refresh.'));
+    // The cards prerendered at build time are the same list and already work: a failed refresh must not wipe them.
+    if (grid.querySelector('li.card[data-game]')) {
+      console.warn('Game list not refreshed; keeping the cards already on the page.', err);
+    } else {
+      console.error(err);
+      grid.replaceChildren(el('li', { class: 'empty' }, 'Could not load the game list. Please refresh.'));
+    }
     grid.removeAttribute('aria-busy');
   },
 });

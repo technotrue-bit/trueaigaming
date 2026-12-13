@@ -122,10 +122,26 @@ function speed(initial: Game[]): Plugin {
           out = out.replace('</head>', () => `  ${hints}\n  </head>`);
         }
         if (ctx.path === '/play.html') {
-          const map: Record<string, { u: string; d?: 1; m?: 1 }> = {};
+          // u, d and m start the frame early. The rest lets play.ts run the game from this map alone when games.json
+          // can't be fetched (bakedGame in play.ts), since both come from this same list.
+          const map: Record<string, Record<string, string | number>> = {};
+          const flag = (on: unknown, key: string) => (on === true ? { [key]: 1 } : {});
+          const size = (v: unknown, key: string) => (typeof v === 'number' ? { [key]: v } : {});
           for (const g of games) {
             if (g.external) continue;
-            map[g.id] = { u: g.playUrl, ...(g.daily ? { d: 1 as const } : {}), ...(g.moveCode ? { m: 1 as const } : {}) };
+            map[g.id] = {
+              u: g.playUrl,
+              n: g.name,
+              ...flag(g.daily, 'd'),
+              ...flag(g.moveCode, 'm'),
+              ...flag(g.cloudSave, 'c'),
+              ...flag(g.deviceCopy, 'v'),
+              ...flag(g.online, 'o'),
+              ...size(g.minWidth, 'w'),
+              ...size(g.minHeight, 'h'),
+              ...size(g.minWidthLandscape, 'lw'),
+              ...size(g.minHeightLandscape, 'lh'),
+            };
           }
           const json = JSON.stringify(map).replace(/</g, '\\u003c');
           out = out.replace('/*__GAME_MAP__*/{}', () => json);

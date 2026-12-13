@@ -118,12 +118,38 @@ function parseGame(raw: unknown): Game | null {
   };
 }
 
-export async function loadGames(): Promise<Game[]> {
-  const res = await fetch('/games.json', { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`games.json: HTTP ${res.status}`);
-  const data: unknown = await res.json();
-  if (!Array.isArray(data)) throw new Error('games.json must be an array');
-  return data.map(parseGame).filter((g): g is Game => g !== null);
+/** Waits before each retry of a failed games.json fetch. A blip on a phone's connection rarely lasts longer. */
+const RETRY_DELAYS_MS = [400, 1200];
+
+async function fetchGames(): Promise<Game[]> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch('/games.json', { cache: 'no-cache' });
+      // A 4xx will not get better by asking again; a 5xx or a dropped connection might.
+      if (!res.ok) throw Object.assign(new Error(`games.json: HTTP ${res.status}`), { retry: res.status >= 500 });
+      const data: unknown = await res.json();
+      if (!Array.isArray(data)) throw Object.assign(new Error('games.json must be an array'), { retry: false });
+      return data.map(parseGame).filter((g): g is Game => g !== null);
+    } catch (err) {
+      const retry = (err as { retry?: boolean }).retry !== false;
+      if (!retry || attempt >= RETRY_DELAYS_MS.length) throw err;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+    }
+  }
+}
+
+let pending: Promise<Game[]> | null = null;
+
+/**
+ * The game list. Callers at the same moment (the grid, the feedback form's game menu, connection hints) share one
+ * request, which retries a couple of times on a dropped connection or a server error. Once it settles, the next call
+ * asks again.
+ */
+export function loadGames(): Promise<Game[]> {
+  pending ??= fetchGames().finally(() => {
+    pending = null;
+  });
+  return pending;
 }
 
 /** Tiny DOM helper: text content only, never innerHTML. */
