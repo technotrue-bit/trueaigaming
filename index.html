@@ -32,6 +32,7 @@
     <!-- Smooth page changes: page-moves.js listens before the page first shows; the cards are in place before it does. -->
     <script src="/page-moves.js"></script>
     <link rel="expect" href="#games" blocking="render" />
+    <noscript><style>#feedback, .card-info { display: none; }</style></noscript>
     <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/games/*"},"eagerness":"moderate"}]}</script>
   </head>
   <body>

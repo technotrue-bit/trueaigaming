@@ -31,17 +31,19 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <script src="/page-moves.js"></script>
+    <noscript><style>#feedback, #hud { display: none; }</style></noscript>
   </head>
   <body class="play-body">
     <main id="stage" class="stage">
       <h1 id="title" class="visually-hidden">Loading&hellip;</h1>
-      <div id="frame-wrap" class="frame-wrap"></div>
+      <div id="frame-wrap" class="frame-wrap"><noscript><div class="stage-msg"><h2>This game needs JavaScript</h2><p>Turn JavaScript on and reload to play.</p><a class="btn btn-primary" href="/">Back to the arcade</a></div></noscript></div>
       <script>
         // Start the game's frame now, not after play.ts and games.json have loaded: the id -> address map is baked in at
         // build time (vite.config.ts). play.ts adopts this frame; messages the game sends before play.ts is listening are
         // kept in window.__tagEarly and replayed.
         (function () {
           var map = /*__GAME_MAP__*/{};
+          window.__tagGameMap = map;
           var params = new URLSearchParams(location.search);
           var id = params.get('id');
           var g = id && Object.prototype.hasOwnProperty.call(map, id) ? map[id] : null;
