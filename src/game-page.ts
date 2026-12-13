@@ -92,8 +92,9 @@ function wireLivePreview(): void {
   const body = document.body;
   const dock = makeDock(document.querySelector('.gp-title')?.textContent ?? 'the game');
   const dockScreen = dock.querySelector<HTMLElement>('.gp-dock-screen')!;
-  card.append(dock);
-  /** The game plays inside the card (swiped on a phone), in place of the card's picture, words and buttons. */
+  // On the page itself, not in the card: it covers the whole screen, and nothing around it may move or clip it.
+  body.append(dock);
+  /** Swiped on a phone: the game plays on the whole screen, over the page, with a slim strip to go back to the card. */
   let docked = false;
   /** Play the game in the card as soon as the play page in the frame says it's listening. */
   let goWhenReady = false;
@@ -316,8 +317,8 @@ function wireLivePreview(): void {
   }
 
   /**
-   * Swiped on a phone: the card turns into the game, playing right there in DS mode, sized to the screen and scrolled
-   * into view. dir is the way the finger went (1 right, -1 left): the card's words go off that way and the game comes
+   * Swiped on a phone: the card turns into the game, playing in DS mode on the whole screen (edge to edge inside the
+   * phone's safe areas, so it also fills a home screen app), with only a slim strip on top to go back. dir is the way the finger went (1 right, -1 left): the card's words go off that way and the game comes
    * in after them. push: add a history entry, so Back turns the card round again.
    */
   function dockIn(dir: number, push = true): void {
@@ -329,14 +330,12 @@ function wireLivePreview(): void {
     const turn = () => {
       card!.classList.add('is-docked');
       body.classList.add('is-card-play');
-      // The page holds still while the game is in the card: a drag anywhere on it is the game's, never a scroll.
+      // The page holds still under the game: a drag anywhere is the game's, never a scroll.
       document.documentElement.classList.add('is-card-locked');
       card!.style.removeProperty('transform');
       live!.style.removeProperty('transform');
       dock.hidden = false;
       live!.classList.add('is-docked');
-      const top = card!.getBoundingClientRect().top + scrollY - 8;
-      scrollTo({ top: Math.max(0, top), behavior: 'instant' as ScrollBehavior });
       placeOnPicture();
       setHands(true);
       const frames: Keyframe[] = [
@@ -344,7 +343,7 @@ function wireLivePreview(): void {
         { transform: 'none', opacity: 1 },
       ];
       const opts = { duration: 320, easing: LIVE_EASE };
-      card!.animate(frames, opts);
+      dock.animate(frames, opts);
       live!.animate(frames, opts);
       goInCard();
       dock.querySelector<HTMLButtonElement>('.gp-dock-close')?.focus({ preventScroll: true });
@@ -372,7 +371,6 @@ function wireLivePreview(): void {
     placeOnPicture();
     const frames: Keyframe[] = [{ transform: 'translateX(-12%)', opacity: 0 }, { transform: 'none', opacity: 1 }];
     card!.animate(frames, { duration: 300, easing: LIVE_EASE });
-    card!.scrollIntoView({ block: 'start' });
     play?.focus({ preventScroll: true });
     idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
   }
@@ -558,9 +556,6 @@ function wireLivePreview(): void {
     if ((history.state as { tagDock?: unknown } | null)?.tagDock === true) history.back();
     else dockOut();
   });
-  dock.querySelector('.gp-dock-full')!.addEventListener('click', () => {
-    if (ready) enter();
-  });
   // Older iPhones scroll the page under overflow: hidden, so a drag on the card around the game is stopped here too.
   // (Drags inside the game go to the game's own page and never reach this one.)
   document.addEventListener(
@@ -608,11 +603,7 @@ function makeDock(name: string): HTMLDivElement {
   const title = document.createElement('span');
   title.className = 'gp-dock-title';
   title.textContent = name;
-  const full = document.createElement('button');
-  full.type = 'button';
-  full.className = 'gp-dock-btn gp-dock-full';
-  full.innerHTML = 'Full screen <span aria-hidden="true">⤢</span>';
-  bar.append(close, title, full);
+  bar.append(close, title);
   const screen = document.createElement('div');
   screen.className = 'gp-dock-screen';
   const wait = document.createElement('p');

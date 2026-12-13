@@ -653,8 +653,9 @@ summary.gp-menu-head:hover h4 {
 }
 
 /* ---------- Swipe to play in the card (phones): wireSwipe and dockIn in game-page.ts ----------
-   A sideways swipe on the card turns it into the game, playing right there in the game's DS mode: a strip with Card
-   and Full screen on top, and the game on the screen below it, the card as tall as the phone's screen. */
+   A sideways swipe on the card turns it into the game, playing in the game's DS mode on the whole screen, over the
+   page: a slim strip with ← Card on top, and the game below it to the screen's edges (inside the safe areas, so it
+   fills a home screen app on an iPhone too). */
 .gp-game {
   touch-action: pan-y;
 }
@@ -675,25 +676,22 @@ summary.gp-menu-head:hover h4 {
 .gp-dock[hidden] {
   display: none;
 }
-.gp-game.is-docked {
-  display: block;
-  padding: 0.5rem;
-}
-.gp-game.is-docked > :not(.gp-dock) {
-  display: none;
-}
 .gp-dock {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  height: calc(100vh - 2rem);
-  height: calc(100svh - 2rem);
-  min-height: 420px;
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  background: #000;
+  overscroll-behavior: none;
 }
 .gp-dock-bar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  height: 34px;
+  padding: 0 0.4rem;
   touch-action: pan-y;
 }
 .gp-dock-title {
@@ -704,17 +702,21 @@ summary.gp-menu-head:hover h4 {
   white-space: nowrap;
   text-align: center;
   font-family: var(--font-display);
+  font-size: 0.8rem;
   text-transform: uppercase;
-  color: #fff;
+  color: rgb(255 255 255 / 0.6);
+  /* Centred on the screen: as wide a gap on the right as the Card button takes on the left. */
+  margin-right: 4.5rem;
 }
 .gp-dock-btn {
-  min-height: 40px;
-  padding: 0.35rem 0.85rem;
+  min-height: 28px;
+  padding: 0.15rem 0.7rem;
   border: 1px solid rgb(41 243 255 / 0.5);
   border-radius: 999px;
-  background: rgb(11 2 33 / 0.6);
+  background: rgb(11 2 33 / 0.8);
   color: #fff;
   font: inherit;
+  font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -747,6 +749,8 @@ summary.gp-menu-head:hover h4 {
 /* Square corners in the card: Chrome doesn't pass taps through to a game framed inside rounded clipping, so the game
    wouldn't answer touches there. */
 .gp-live.is-docked {
+  position: fixed;
+  z-index: 61;
   border-radius: 0;
 }
 .gp-live:not(.is-docked) {
@@ -763,7 +767,6 @@ html.is-card-locked body {
   overflow: hidden;
   overscroll-behavior: none;
 }
-html.is-card-locked .gp-game.is-docked,
 html.is-card-locked .gp-live.is-docked {
   overscroll-behavior: none;
 }
