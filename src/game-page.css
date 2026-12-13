@@ -652,10 +652,10 @@ summary.gp-menu-head:hover h4 {
   visibility: hidden;
 }
 
-/* ---------- Swipe to play in the card (phones): wireSwipe and dockIn in game-page.ts ----------
-   A sideways swipe on the card turns it into the game, playing in the game's DS mode on the whole screen, over the
-   page: a slim strip with ← Card on top, and the game below it to the screen's edges (inside the safe areas, so it
-   fills a home screen app on an iPhone too). */
+/* ---------- Swipe to play in the card (phones): wireSwipe and popStyles in game-page.ts ----------
+   A sideways swipe on the card pulls the game out of its picture under the finger, to play in the game's DS mode on the
+   whole screen, over the page: a slim strip with ← Card on top, and the game below it to the screen's edges (inside the
+   safe areas, so it fills a home screen app on an iPhone too). The moves are drawn in game-page.ts. */
 .gp-game {
   touch-action: pan-y;
 }
@@ -685,6 +685,10 @@ summary.gp-menu-head:hover h4 {
   padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
   background: #000;
   overscroll-behavior: none;
+}
+/* Still being swiped out, or settling back into the card: taps go through to the game and the card under it. */
+.gp-dock:not(.is-open) {
+  pointer-events: none;
 }
 .gp-dock-bar {
   display: flex;
@@ -748,7 +752,7 @@ summary.gp-menu-head:hover h4 {
   position: fixed;
   z-index: 61;
   border-radius: 0;
-  /* The pop out of the picture and the shrink back are transforms from the game's top left corner (dockIn, dockOut). */
+  /* The pop out of the picture and the shrink back are transforms from the game's top left corner (popStyles). */
   transform-origin: 0 0;
 }
 .gp-live:not(.is-docked) {
