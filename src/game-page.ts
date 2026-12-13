@@ -4,6 +4,7 @@ import './style.css';
 import './game-page.css';
 import { attachFeedback } from './feedback';
 import { bootPage } from './shared/page-boot.mjs';
+import { createVelocity, frames, settleTarget, spring } from './shared/swipe-motion.mjs';
 
 /**
  * Media gallery: a thumbnail button shows its slide in the big frame and hides the others. A video that is switched
@@ -71,6 +72,13 @@ const LIVE_CLOSE_MS = 420;
 const LIVE_SETTLE_MS = 1200;
 /** Snappy and liquid: off the mark at once, then a long soft settle, like a drop spreading. */
 const LIVE_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+/**
+ * Swiping between the card and the game on a phone: once the finger lets go, the game carries on at the finger's own
+ * speed and settles on a spring (src/shared/swipe-motion.mjs). Onto the whole screen it's quick and stops dead at the
+ * screen's edges; back into its picture it lands with a little give, like a drop settling.
+ */
+const POP_OPEN = { response: 0.4, damping: 1 };
+const POP_CLOSE = { response: 0.36, damping: 0.8 };
 
 function canRunLivePreview(): boolean {
   const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
@@ -96,10 +104,12 @@ function wireLivePreview(): void {
   body.append(dock);
   /** Swiped on a phone: the game plays on the whole screen, over the page, with a slim strip to go back to the card. */
   let docked = false;
+  /** The game is out of its picture: on the whole screen, or being swiped (or settling) between there and the card. */
+  let lifted = false;
   /** Play the game in the card as soon as the play page in the frame says it's listening. */
   let goWhenReady = false;
-  /** Where the game sits on the page: the card's screen while it plays there, otherwise the first big picture. */
-  const anchor = () => (docked ? dockScreen : stage);
+  /** Where the game sits on the page: the whole screen while it's out of its picture, otherwise the first big picture. */
+  const anchor = () => (lifted ? dockScreen : stage);
   const playUrl = new URL(href, location.href);
   const previewUrl = new URL(playUrl);
   previewUrl.searchParams.set('preview', '1');
@@ -264,7 +274,7 @@ function wireLivePreview(): void {
   }
 
   function drop(): void {
-    if (playing || docked || !live) return;
+    if (playing || lifted || !live) return;
     live.remove();
     live = frame = null;
     ready = false;
@@ -287,7 +297,7 @@ function wireLivePreview(): void {
     live.append(frame);
     // A tap on the game in the picture plays it, like the Play button.
     live.addEventListener('click', () => {
-      if (!playing && !docked && ready) enter();
+      if (!playing && !lifted && ready) enter();
     });
     placeOnPicture();
     syncShown();
@@ -316,175 +326,246 @@ function wireLivePreview(): void {
     sendDs(true, true);
   }
 
-  /**
-   * The game's box on the screen (box, viewport coordinates) shrunk until it just covers the rect r, and cut down to r's
-   * shape with its rounded corners: where a pop out of r starts, or where a shrink back into it ends. Transform only (from
-   * the box's top left corner), so the phone's graphics chip does the work. mid: partway, the corners swell round like a
-   * drop spreading before they flatten into the box's edges.
-   */
-  function onRect(r: DOMRect, box: { x: number; y: number; w: number; h: number }, radius: number): { transform: string; clip: string; mid: string } {
-    const s = Math.max(r.width / box.w, r.height / box.h) || 1;
-    const x = r.left + r.width / 2 - (s * box.w) / 2 - box.x;
-    const y = r.top + r.height / 2 - (s * box.h) / 2 - box.y;
-    const side = Math.max(0, box.w / 2 - r.width / (2 * s));
-    const top = Math.max(0, box.h / 2 - r.height / (2 * s));
+  /* ---------- Swiping between the card and the game (phones) ----------
+     One number, pop, says where the game is: 0 sits in its picture on the card, 1 plays on the whole screen. Everything
+     on screen is drawn from it (popStyles): the game swelling out of the picture, the card leaning the way it's swiped,
+     the page sinking back, and the black behind the game and the ← Card strip coming in. While a finger swipes, pop
+     follows it 1:1, so the game grows under the finger. When the finger lets go, a spring carries pop on from the
+     finger's own speed to whichever end the swipe was heading for (a flick goes even if it's short; a slow drag let go
+     early comes back), played by the browser's compositor as keyframes so a busy game can't stutter it. A finger that
+     touches down while the game is still moving catches it where it is. */
+  let pop = 0;
+  /** The way the card leans while it moves: the way the swipe that lifted the game went. */
+  let lean = 1;
+  let geo: PopGeometry | null = null;
+  let settling: { anims: Animation[]; s: ReturnType<typeof spring>; to: 0 | 1 } | null = null;
+  const bar = dock.querySelector<HTMLElement>('.gp-dock-bar')!;
+
+  /** Where the picture is, laid out, and the page that sinks behind it. Only measured while nothing has moved it. */
+  function measurePop(): PopGeometry {
+    const r = stage!.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const page = pageEls();
+    for (const el of page) {
+      const b = el.getBoundingClientRect();
+      // Each part of the page sinks toward the picture, so the page seems to fall away behind the game coming out of it.
+      el.style.transformOrigin = `${cx - b.left}px ${cy - b.top}px`;
+      el.style.willChange = 'transform, opacity';
+    }
+    card!.style.willChange = 'transform';
+    live!.style.willChange = 'transform';
     return {
-      transform: `translate(${x}px, ${y}px) scale(${s})`,
-      clip: `inset(${top}px ${side}px round ${radius / s}px)`,
-      mid: `inset(${top * 0.35}px ${side * 0.35}px round ${Math.min(box.w, box.h) * 0.12}px)`,
+      cx,
+      cy,
+      w: r.width,
+      h: r.height,
+      box: pageBox(dockScreen),
+      radius: parseFloat(getComputedStyle(stage!).borderTopLeftRadius) || 16,
+      page,
+      span: Math.min(300, Math.max(160, innerWidth * 0.55)),
     };
   }
 
-  /** The pop out to the whole screen, or the shrink back into the picture, while it plays (null when nothing is moving). */
-  let dockMoves: Animation[] = [];
-  function stopDockMoves(): { transform: string; clip: string } | null {
-    if (!live || !dockMoves.some((a) => a.playState === 'running')) {
-      for (const a of dockMoves) a.cancel();
-      dockMoves = [];
-      return null;
-    }
-    const cs = getComputedStyle(live);
-    const at = { transform: cs.transform === 'none' ? 'none' : cs.transform, clip: cs.clipPath === 'none' ? 'inset(0px 0px round 0px)' : cs.clipPath };
-    for (const a of dockMoves) a.cancel();
-    dockMoves = [];
-    return at;
+  /**
+   * Everything at a given pop. The game is laid out once on the whole screen and only moved, scaled and cut (so the
+   * phone's graphics chip does the work and the game never has to lay itself out again mid-move): at 0 it is shrunk
+   * until it just covers the picture and cut to the picture's shape and rounded corners; at 1 it is the whole screen.
+   * Partway, its corners swell round, like a drop spreading, before they flatten into the screen's edges.
+   */
+  function popStyles(p: number, g: PopGeometry) {
+    const q = Math.min(1, Math.max(0, p));
+    const px = (n: number) => `${Math.round(n * 100) / 100}px`;
+    const sink = 1 - 0.08 * q;
+    // The card leans the way it's swiped at first, and is back in place once the game has the screen. Not clamped, so
+    // the little give as the game lands back in its picture shows as the card settling.
+    const leanPx = lean * 0.4 * g.span * p * (1 - p);
+    const cx = g.cx + leanPx * sink;
+    const w = g.w * sink;
+    const h = g.h * sink;
+    const { box } = g;
+    const s = Math.max(w / box.w, h / box.h) || 1;
+    const tx = cx - (s * box.w) / 2 - box.x;
+    const ty = g.cy - (s * box.h) / 2 - box.y;
+    const side = Math.max(0, box.w / 2 - w / (2 * s));
+    const top = Math.max(0, box.h / 2 - h / (2 * s));
+    const k = s + (1 - s) * q;
+    const round = (g.radius * (1 - q) + Math.min(box.w, box.h) * 0.08 * Math.sin(Math.PI * q)) / k;
+    const strip = Math.min(1, Math.max(0, (q - 0.3) / 0.7));
+    return {
+      live: { transform: `translate(${px(tx * (1 - q))}, ${px(ty * (1 - q))}) scale(${Math.round(k * 10000) / 10000})`, clipPath: `inset(${px(top * (1 - q))} ${px(side * (1 - q))} round ${px(round)})` },
+      card: { transform: `translateX(${px(leanPx)})` },
+      page: { transform: `scale(${Math.round(sink * 10000) / 10000})`, opacity: String(Math.round((1 - 0.75 * q) * 1000) / 1000) },
+      dock: { opacity: String(Math.round(Math.min(1, q / 0.6) * 1000) / 1000) },
+      bar: { transform: `translateY(${Math.round(-110 * (1 - strip))}%)`, opacity: String(Math.round(strip * 1000) / 1000) },
+    };
   }
 
-  /** The page under the game sinks back and dims as the game pops out (and rises again as it goes back in). */
-  function sinkFrames(r: DOMRect): { el: HTMLElement; frames: Keyframe[] }[] {
-    return pageEls().map((el) => {
-      const box = el.getBoundingClientRect();
-      const origin = `${r.left + r.width / 2 - box.left}px ${r.top + r.height / 2 - box.top}px`;
-      return {
-        el,
-        frames: [
-          { opacity: 1, transform: 'scale(1)', transformOrigin: origin },
-          { opacity: 0.25, transform: 'scale(0.92)', transformOrigin: origin },
-        ],
-      };
-    });
+  /** Draw pop as it is (while a finger moves it). */
+  function renderPop(p: number): void {
+    pop = p;
+    if (!geo || !live) return;
+    const st = popStyles(p, geo);
+    Object.assign(live.style, st.live);
+    Object.assign(card!.style, st.card);
+    for (const el of geo.page) Object.assign(el.style, st.page);
+    Object.assign(dock.style, st.dock);
+    Object.assign(bar.style, st.bar);
+  }
+
+  /** Take every move off, leaving each part where its classes put it. */
+  function clearPop(): void {
+    for (const el of [live, card, bar, dock, ...(geo?.page ?? [])]) {
+      if (!el) continue;
+      for (const prop of ['transform', 'clip-path', 'opacity', 'transform-origin', 'will-change']) el.style.removeProperty(prop);
+    }
+  }
+
+  /** Stop the settle that's playing, if any, and hold everything where it got to. Returns its speed there. */
+  function catchPop(): { v: number; to: 0 | 1 } | null {
+    if (!settling) return null;
+    const { anims, s, to } = settling;
+    settling = null;
+    const t = Number(anims[0].currentTime ?? 0) / 1000;
+    renderPop(s.at(t));
+    for (const a of anims) a.cancel();
+    return { v: s.speedAt(t), to };
+  }
+
+  /** Settle on 0 or 1 from where pop is now, starting at `velocity` (pop per second). */
+  function settle(to: 0 | 1, velocity: number): void {
+    catchPop();
+    if (!geo || !live) return landPop(to);
+    const s = spring({ from: pop, to, velocity, ...(to ? POP_OPEN : POP_CLOSE) });
+    if (s.duration === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return landPop(to);
+    const g = geo;
+    const steps = frames(s).map(({ offset, value }) => ({ offset, st: popStyles(value, g) }));
+    const opts: KeyframeAnimationOptions = { duration: s.duration * 1000, easing: 'linear', fill: 'forwards' };
+    const run = (el: HTMLElement, part: 'live' | 'card' | 'page' | 'dock' | 'bar') =>
+      el.animate(
+        steps.map(({ offset, st }): Keyframe => ({ offset, ...st[part] })),
+        opts,
+      );
+    const anims = [run(live, 'live'), run(card!, 'card'), run(dock, 'dock'), run(bar, 'bar'), ...g.page.map((el) => run(el, 'page'))];
+    settling = { anims, s, to };
+    anims[0].finished.then(
+      () => settling?.anims === anims && landPop(to),
+      () => {},
+    );
   }
 
   /**
-   * Swiped on a phone: the game pops out of its picture, snappy and liquid, to play in DS mode on the whole screen (edge
-   * to edge inside the phone's safe areas, so it also fills a home screen app), with only a slim strip on top to go
-   * back. It starts exactly where the picture is (even part way through the swipe) and swells to the screen while the
-   * page sinks back behind it. push: add a history entry, so Back turns it round again.
+   * At rest on 0 or 1: the moves come off. At 1 the game has the whole screen with nothing cut off (Chrome passes no taps
+   * to a game cut by rounded corners), and the page behind, hidden by the black, goes back to how it was (it's measured
+   * again before it next moves). At 0 the game goes back into its picture.
    */
-  function dockIn(_dir: number, push = true): void {
-    if (docked || playing) return;
+  function landPop(to: 0 | 1): void {
+    const anims = settling?.anims ?? [];
+    settling = null;
+    pop = to;
+    clearPop();
+    for (const a of anims) a.cancel();
+    if (to === 1) {
+      // The floating Feedback button would sit on the game's buttons: it goes once the game has the screen.
+      if (docked) body.classList.add('is-card-play');
+      return;
+    }
+    if (!lifted) return;
+    lifted = false;
+    geo = null;
+    dock.hidden = true;
+    live?.classList.remove('is-docked');
+    document.documentElement.classList.remove('is-card-locked');
+    placeOnPicture();
+    // DS mode is given back once the game is back in its picture, so it doesn't change its layout while it shrinks.
+    sendDs(false, false);
+    send('tag:stop');
+    if (!playing) idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
+  }
+
+  /**
+   * Take the game out of its picture to move it: it is laid out on the whole screen at once (the page held still under
+   * it) and drawn back down onto the picture, so nothing shows yet. Loads the game first if it isn't loaded.
+   */
+  function lift(): boolean {
+    if (lifted) return true;
     if (!live) create();
-    if (!live || !frame) return;
-    // Where the picture is right now: the game itself if it's showing (following the finger), otherwise the picture.
-    const shown = live.classList.contains('is-shown') && !live.classList.contains('is-hidden-slide');
-    const from = (shown ? live : stage!).getBoundingClientRect();
-    const radius = parseFloat(getComputedStyle(stage!).borderTopLeftRadius) || 16;
-    const now = stopDockMoves();
-    docked = true;
+    if (!live || !frame) return false;
+    lifted = true;
     clearTimeout(idleTimer);
-    // The card lets go of the finger: it eases back into place under the game.
-    const held = card!.style.transform;
-    card!.style.removeProperty('transform');
-    live.style.removeProperty('transform');
-    if (held) card!.animate([{ transform: held }, { transform: 'none' }], { duration: LIVE_OPEN_MS, easing: LIVE_EASE });
-    const sink = sinkFrames(from);
-    card!.classList.add('is-docked');
-    body.classList.add('is-card-play');
-    // The page holds still under the game: a drag anywhere is the game's, never a scroll.
-    document.documentElement.classList.add('is-card-locked');
+    dock.style.opacity = '0';
     dock.hidden = false;
+    // The page holds still under the game: a drag anywhere is the swipe's (or the game's), never a scroll.
+    document.documentElement.classList.add('is-card-locked');
     live.classList.add('is-docked');
     placeOnPicture();
+    geo = measurePop();
+    renderPop(0);
+    return true;
+  }
+
+  /** The game is the visitor's now: it starts for real (a visit is counted, saves are written) in DS mode. */
+  function commitDock(push: boolean): void {
+    if (docked) return;
+    docked = true;
+    clearTimeout(idleTimer);
+    dock.classList.add('is-open');
+    card!.classList.add('is-docked');
     setHands(true);
-    const box = pageBox(dockScreen);
-    const start = onRect(from, box, radius);
-    const opts = { duration: LIVE_OPEN_MS, easing: LIVE_EASE };
-    dockMoves = [
-      live.animate(
-        now
-          ? [
-              { transform: now.transform, clipPath: now.clip },
-              { transform: 'none', clipPath: 'inset(0px 0px round 0px)' },
-            ]
-          : [
-              { transform: start.transform, clipPath: start.clip, offset: 0 },
-              { clipPath: start.mid, offset: 0.45 },
-              { transform: 'none', clipPath: 'inset(0px 0px round 0px)', offset: 1 },
-            ],
-        opts,
-      ),
-      // The black behind the game and the strip on top come in as it swells, the strip dropping in from above.
-      dock.animate([{ opacity: 0 }, { opacity: 1 }], { duration: LIVE_OPEN_MS * 0.6, easing: 'ease-out' }),
-      dock.querySelector<HTMLElement>('.gp-dock-bar')!.animate(
-        [
-          { transform: 'translateY(-110%)', opacity: 0 },
-          { transform: 'none', opacity: 1 },
-        ],
-        { duration: LIVE_OPEN_MS, delay: LIVE_OPEN_MS * 0.25, easing: LIVE_EASE, fill: 'backwards' },
-      ),
-      ...sink.map(({ el, frames }) => el.animate(frames, { duration: LIVE_OPEN_MS * 0.8, easing: LIVE_EASE })),
-    ];
     if (push) history.pushState({ tagDock: true }, '');
     goInCard();
     dock.querySelector<HTMLButtonElement>('.gp-dock-close')?.focus({ preventScroll: true });
   }
 
-  /**
-   * Back to the card: the game shrinks back into its picture, as liquid as it came out, while the page rises again. Then
-   * it stops counting, goes quiet, and DS mode is given back (after the move, so the game doesn't change its layout
-   * while it shrinks).
-   */
-  function dockOut(): void {
-    if (!docked || playing || !live) return;
+  /** Back to the card: the game stops answering at once; it stops counting once it's back in its picture. */
+  function uncommitDock(): void {
+    if (!docked) return;
     docked = false;
     goWhenReady = false;
     setHands(false);
-    const now = stopDockMoves();
-    const to = stage!.getBoundingClientRect();
-    const radius = parseFloat(getComputedStyle(stage!).borderTopLeftRadius) || 16;
-    const box = pageBox(dockScreen);
-    const end = onRect(to, box, radius);
-    const opts = { duration: LIVE_CLOSE_MS, easing: LIVE_EASE };
-    const shrink = live.animate(
-      now
-        ? [
-            { transform: now.transform, clipPath: now.clip },
-            { transform: end.transform, clipPath: end.clip },
-          ]
-        : [
-            { transform: 'none', clipPath: 'inset(0px 0px round 0px)', offset: 0 },
-            { clipPath: end.mid, offset: 0.55 },
-            { transform: end.transform, clipPath: end.clip, offset: 1 },
-          ],
-      { ...opts, fill: 'forwards' },
-    );
-    dockMoves = [
-      shrink,
-      dock.animate([{ opacity: 1 }, { opacity: 0 }], { ...opts, fill: 'forwards' }),
-      dock.querySelector<HTMLElement>('.gp-dock-bar')!.animate([{ opacity: 1 }, { transform: 'translateY(-110%)', opacity: 0 }], {
-        duration: LIVE_CLOSE_MS * 0.6,
-        easing: 'ease-in',
-        fill: 'forwards',
-      }),
-      ...sinkFrames(to).map(({ el, frames }) => el.animate([...frames].reverse(), opts)),
-    ];
-    // The page can scroll again straight away; the game sits back on the picture once it has shrunk onto it.
-    document.documentElement.classList.remove('is-card-locked');
+    dock.classList.remove('is-open');
     body.classList.remove('is-card-play');
     card!.classList.remove('is-docked');
-    const settle = () => {
-      if (docked) return;
-      for (const a of dockMoves) a.cancel();
-      dockMoves = [];
-      dock.hidden = true;
-      live?.classList.remove('is-docked');
-      placeOnPicture();
-      sendDs(false, false);
-      send('tag:stop');
-    };
-    shrink.finished.then(settle, () => {});
     play?.focus({ preventScroll: true });
-    idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
+  }
+
+  /** A swipe let go: to the whole screen (adding a history entry, so Back turns it round) or back to the card. */
+  function release(to: 0 | 1, velocity: number): void {
+    if (to === 1) commitDock(true);
+    else if (docked) {
+      uncommitDock();
+      // The entry the swipe in added goes too; popstate finds the card already on its way.
+      if ((history.state as { tagDock?: unknown } | null)?.tagDock === true) history.back();
+    }
+    settle(to, velocity);
+  }
+
+  /**
+   * Forward to the game on the whole screen (no swipe): it pops out of its picture. instant: the browser has already
+   * shown the change with its own move (a back or forward swipe), so it is simply there.
+   */
+  function dockIn(instant = false): void {
+    if (docked || playing) return;
+    const caught = catchPop();
+    if (!lift()) return;
+    commitDock(false);
+    if (instant) landPop(1);
+    else settle(1, caught?.v ?? 0);
+  }
+
+  /** ← Card, or Back: the game shrinks back into its picture, as liquid as it came out, while the page rises again. */
+  function dockOut(instant = false): void {
+    if (!docked || playing || !live) return;
+    const caught = catchPop();
+    uncommitDock();
+    if (!caught && geo) geo = measurePop();
+    if (instant) landPop(0);
+    else settle(0, caught?.v ?? 0);
+  }
+
+  /** Jump to the end of a settle that's playing (something else needs the game now). */
+  function landNow(): void {
+    if (settling) landPop(settling.to);
   }
 
   /** push: add the play page's address to history. Off when Forward has already put the address back. */
@@ -539,7 +620,8 @@ function wireLivePreview(): void {
     }, LIVE_OPEN_MS + 50);
   }
 
-  function leave(): void {
+  /** instant: the browser has already animated the change (a back swipe), so the game is simply back in its picture. */
+  function leave(instant = false): void {
     if (!playing || !live || !frame) return;
     playing = false;
     clearTimeout(moveTimer);
@@ -586,14 +668,17 @@ function wireLivePreview(): void {
       },
       () => {},
     );
+    if (instant) for (const a of moves) a.finish();
     if (docked) return;
     play?.focus({ preventScroll: true });
     idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
   }
 
   play.addEventListener('click', (event) => {
-    if (!live || !ready || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!live || !ready || docked || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    // Still settling back into its picture from a swipe: it lands there now, and opens from there.
+    landNow();
     enter();
   });
   window.addEventListener('message', (event: MessageEvent) => {
@@ -612,14 +697,17 @@ function wireLivePreview(): void {
     }
   });
   window.addEventListener('popstate', (event) => {
+    // A back or forward swipe the browser has already animated (Safari's edge swipe, Android's back gesture): the page
+    // lands where it's going without a second move of its own on top.
+    const instant = (event as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true;
     if (playing) {
-      leave();
+      leave(instant);
       return;
     }
     const dockState = (event.state as { tagDock?: unknown } | null)?.tagDock === true;
     // Back from the game in the card: the card again. Forward to it: the game in the card again.
-    if (docked && !dockState) return dockOut();
-    if (!docked && dockState) return dockIn(-1, false);
+    if (docked && !dockState) return dockOut(instant);
+    if (!docked && dockState) return dockIn(instant);
     // Forward again after Back: the address is the play page's once more, so the game must be on screen to match it.
     // Open the game in the picture if it is still loaded; otherwise load the play page the address names.
     if ((event.state as { tagPlay?: unknown } | null)?.tagPlay !== true) return;
@@ -633,6 +721,7 @@ function wireLivePreview(): void {
       body.classList.remove('is-playing', 'is-launching', 'is-closing');
     }
     if (event.persisted && docked) dockOut();
+    else if (event.persisted) landNow();
   });
   // Keep the game on the picture as the layout changes (rotation, window size, fonts, the gallery's thumbnails).
   const resized = new ResizeObserver(() => !playing && placeOnPicture());
@@ -668,31 +757,142 @@ function wireLivePreview(): void {
     if ((history.state as { tagDock?: unknown } | null)?.tagDock === true) history.back();
     else dockOut();
   });
-  // Older iPhones scroll the page under overflow: hidden, so a drag on the card around the game is stopped here too.
-  // (Drags inside the game go to the game's own page and never reach this one.)
-  document.addEventListener(
-    'touchmove',
-    (event) => {
-      if (docked && !playing && event.cancelable) event.preventDefault();
-    },
-    { passive: false },
-  );
-  wireSwipe(
-    card,
-    () => live,
-    (dir) => dockIn(dir),
-    () => playing || docked,
-    dock.querySelector('.gp-dock-bar')!,
-    () => docked && !playing,
-    () => dock.querySelector<HTMLButtonElement>('.gp-dock-close')!.click(),
-    // As soon as the finger is clearly swiping, the game is asked for DS mode, so it is already in it when it takes the
-    // whole screen and pops out in its upright layout at once (in the wide picture it looks the same either way). A swipe
-    // that stops short gives it back.
-    (on) => {
-      if (!docked && !playing && live && ready) sendDs(on, on);
-    },
-  );
+  /**
+   * A sideways swipe on the card (or on the game's picture, which sits over it) pulls the game out of its picture under
+   * the finger; once the game has the screen, a sideways swipe on the strip above it pushes it back in. Up and down
+   * still scroll the page, and the screenshot strip still scrolls sideways. Phones only.
+   */
+  function wireSwipe(): void {
+    const phone = matchMedia(SWIPE_MEDIA);
+    const speed = createVelocity();
+    /** The finger, while it's down on the card or the strip. */
+    let finger: {
+      x0: number;
+      y0: number;
+      /** 'x' once it's clearly going sideways (a swipe), 'y' once it's scrolling, null until it's clear. */
+      axis: 'x' | 'y' | null;
+      /** Pulling the game out (from the card) rather than pushing it back (from the strip). */
+      out: boolean;
+      /** pop, and the finger's x, when the swipe began; and which way along x makes pop bigger. */
+      from: number;
+      at: number;
+      way: number;
+      /** A settle the finger caught by touching down: where it was going. */
+      caught: { v: number; to: 0 | 1 } | null;
+    } | null = null;
+
+    document.addEventListener(
+      'touchstart',
+      (e) => {
+        finger = null;
+        if (!phone.matches || e.touches.length !== 1 || playing) return;
+        const t = e.target as Element;
+        const onCard = (card!.contains(t) || !!live?.contains(t)) && !t.closest('.gp-thumbs, video, .gp-dock');
+        // Once the game has the screen, the strip above it (or any black around it while it's still popping out: the
+        // strip may not have dropped in yet) pushes it back. Touches on the game itself are the game's.
+        if (docked ? !dock.contains(t) : !onCard) return;
+        const { clientX: x, clientY: y } = e.touches[0];
+        // Touching the game while it's still moving catches it there, under the finger.
+        finger = { x0: x, y0: y, axis: null, out: !docked, from: pop, at: x, way: 1, caught: catchPop() };
+        speed.reset();
+        speed.add(x, e.timeStamp);
+      },
+      { passive: true },
+    );
+
+    /** The finger has gone far enough sideways to be a swipe: start moving pop with it from here. */
+    function begin(f: NonNullable<typeof finger>, x: number, dx: number): boolean {
+      if (f.out && !lifted) {
+        if (!lift()) return false;
+        // The game is asked for DS mode at once, so it is already in its upright layout as it grows.
+        if (ready) sendDs(true, true);
+      } else if (!f.caught && geo) {
+        // From rest on the whole screen: the page behind comes back into play (Feedback button and all) to be measured.
+        body.classList.remove('is-card-play');
+        geo = measurePop();
+      }
+      const sign = Math.sign(dx) || 1;
+      if (!f.caught) lean = sign;
+      f.from = pop;
+      f.at = x;
+      f.way = f.out ? sign : -sign;
+      return true;
+    }
+
+    document.addEventListener(
+      'touchmove',
+      (e) => {
+        const f = finger;
+        if (f && e.touches.length === 1) {
+          const { clientX: x, clientY: y } = e.touches[0];
+          speed.add(x, e.timeStamp);
+          const dx = x - f.x0;
+          const dy = y - f.y0;
+          if (!f.axis && Math.hypot(dx, dy) > 10) {
+            f.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+            if (f.axis === 'x' && !begin(f, x, dx)) finger = null;
+            else if (f.axis === 'y') {
+              // A scroll, not a swipe: whatever the finger caught carries on.
+              if (f.caught) settle(f.caught.to, 0);
+              finger = null;
+            }
+          }
+          if (finger && f.axis === 'x' && geo) renderPop(Math.min(1, Math.max(0, f.from + (f.way * (x - f.at)) / geo.span)));
+        }
+        // While the game is out of its picture the page holds still: a drag is the swipe's, never a scroll (older
+        // iPhones scroll under overflow: hidden). Drags inside the game go to the game's own page and never reach here.
+        if (lifted && !playing && e.cancelable) e.preventDefault();
+      },
+      { passive: false },
+    );
+
+    document.addEventListener(
+      'touchend',
+      (e) => {
+        const f = finger;
+        finger = null;
+        if (!f) return;
+        if (f.axis !== 'x' || !geo) {
+          // A tap: a caught settle carries on (a tap on ← Card then turns it round).
+          if (f.caught) settle(f.caught.to, 0);
+          return;
+        }
+        // How the finger let go decides: a flick goes the way it was flicked even if short, a slow drag let go early
+        // comes back. The spring starts at the finger's own speed, so the game never jumps or stalls as it lets go.
+        const up = e.changedTouches[0];
+        if (up) speed.add(up.clientX, e.timeStamp);
+        const v = (f.way * speed.speed(e.timeStamp)) / geo.span;
+        release(settleTarget(pop, v, Math.abs(pop - f.from)), v);
+      },
+      { passive: true },
+    );
+    document.addEventListener('touchcancel', () => {
+      const f = finger;
+      finger = null;
+      if (!f) return;
+      if (f.axis === 'x') release(docked ? 1 : 0, 0);
+      else if (f.caught) settle(f.caught.to, 0);
+    });
+  }
+  wireSwipe();
   addSwipeHint(play);
+}
+
+/** Where the picture is on the screen as laid out, and what moves when the game comes out of it (wireLivePreview). */
+interface PopGeometry {
+  /** The picture's centre and size, in viewport coordinates. */
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+  /** The screen the game plays on (the dock's), in viewport coordinates. */
+  box: { x: number; y: number; w: number; h: number };
+  /** The picture's corner radius. */
+  radius: number;
+  /** The page behind the game, which sinks back as the game comes out. */
+  page: HTMLElement[];
+  /** How far a finger goes sideways, in CSS pixels, to bring the game all the way out (or back in). */
+  span: number;
 }
 
 /**
@@ -711,8 +911,6 @@ function pageBox(el: HTMLElement): { x: number; y: number; w: number; h: number 
 
 /** Phones only: a coarse pointer on a screen narrower than the two-column layout. */
 const SWIPE_MEDIA = '(pointer: coarse) and (max-width: 859px)';
-/** How far a finger must go sideways, in CSS pixels, to turn the card. */
-const SWIPE_PX = 64;
 
 /** The strip on top of the card while the game plays in it, and the screen the game sits on below it. */
 function makeDock(name: string): HTMLDivElement {
@@ -743,103 +941,6 @@ function addSwipeHint(play: HTMLElement): void {
   hint.className = 'gp-swipe-hint';
   hint.innerHTML = '<span aria-hidden="true">⇆</span> Or swipe this card to play right here';
   play.closest('.gp-actions')?.after(hint);
-}
-
-/**
- * A sideways swipe on the card (or on the game's picture, which sits over it) turns the card into the game. The card
- * follows the finger a little while it moves and springs back if the swipe stops short. Up and down still scroll the
- * page, and the screenshot strip still scrolls sideways. Once the game is in the card, a sideways swipe on the strip
- * above it turns it back.
- */
-function wireSwipe(
-  card: HTMLElement,
-  live: () => HTMLElement | null,
-  turn: (dir: number) => void,
-  busy: () => boolean,
-  bar: HTMLElement,
-  docked: () => boolean,
-  back: () => void,
-  intent: (on: boolean) => void,
-): void {
-  const phone = matchMedia(SWIPE_MEDIA);
-  let x0 = 0;
-  let y0 = 0;
-  let dx = 0;
-  /** 'x' once the finger is clearly going sideways, 'y' once it's scrolling, null until it's clear. */
-  let axis: 'x' | 'y' | null = null;
-  let mode: 'turn' | 'back' | null = null;
-  /** The game has been asked for DS mode for this swipe. */
-  let asked = false;
-  const giveBack = () => {
-    if (asked) intent(false);
-    asked = false;
-  };
-  const moving = () => [card, live()].filter((el): el is HTMLElement => !!el);
-  const follow = (px: number) => {
-    for (const el of moving()) el.style.transform = px ? `translateX(${px}px)` : '';
-  };
-  const springBack = () => {
-    for (const el of moving()) {
-      const from = el.style.transform;
-      el.style.transform = '';
-      if (from) el.animate([{ transform: from }, { transform: 'none' }], { duration: 260, easing: LIVE_EASE });
-    }
-  };
-  document.addEventListener(
-    'touchstart',
-    (e) => {
-      mode = null;
-      if (!phone.matches || e.touches.length !== 1) return;
-      const t = e.target as Element;
-      if (docked()) {
-        if (bar.contains(t)) mode = 'back';
-      } else if (!busy() && (card.contains(t) || live()?.contains(t)) && !t.closest('.gp-thumbs, video, .gp-dock')) {
-        mode = 'turn';
-      }
-      if (!mode) return;
-      x0 = e.touches[0].clientX;
-      y0 = e.touches[0].clientY;
-      dx = 0;
-      axis = null;
-      asked = false;
-    },
-    { passive: true },
-  );
-  document.addEventListener(
-    'touchmove',
-    (e) => {
-      if (!mode || e.touches.length !== 1) return;
-      dx = e.touches[0].clientX - x0;
-      const dy = e.touches[0].clientY - y0;
-      if (!axis && Math.hypot(dx, dy) > 10) axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
-      if (axis === 'x' && mode === 'turn') {
-        if (!asked) intent((asked = true));
-        follow(dx * 0.45);
-      }
-    },
-    { passive: true },
-  );
-  const end = () => {
-    if (!mode) return;
-    const was = mode;
-    mode = null;
-    if (axis !== 'x') return follow(0);
-    if (Math.abs(dx) < SWIPE_PX) {
-      giveBack();
-      return was === 'turn' ? springBack() : undefined;
-    }
-    asked = false;
-    if (was === 'turn') turn(Math.sign(dx));
-    else back();
-  };
-  document.addEventListener('touchend', end, { passive: true });
-  document.addEventListener('touchcancel', () => {
-    if (mode === 'turn') {
-      springBack();
-      giveBack();
-    }
-    mode = null;
-  });
 }
 
 bootPage({
