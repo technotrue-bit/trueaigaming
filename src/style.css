@@ -1027,3 +1027,56 @@ a {
   margin: 2rem 0;
   color: var(--muted);
 }
+
+/* Profile looks: the banner and profile picture on /u/<handle> and the account page's preview. Values and presets are in
+   src/shared/profile-looks.mjs; src/profile-look-view.ts draws them. */
+.look-card {
+  position: relative;
+  padding-bottom: calc(var(--look-avatar) / 2);
+  --look-avatar: 6rem;
+}
+.look-banner {
+  aspect-ratio: 3 / 1;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--bg-2), rgb(255 43 214 / 0.35) 60%, rgb(41 243 255 / 0.3));
+}
+.look-banner img,
+.look-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.look-avatar {
+  position: absolute;
+  left: 1rem;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: var(--look-avatar);
+  height: var(--look-avatar);
+  overflow: hidden;
+  border: 4px solid var(--bg);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--pink), var(--cyan));
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-size: calc(var(--look-avatar) * 0.42);
+  line-height: 1;
+  box-shadow: 0 0 0 2px rgb(41 243 255 / 0.5);
+}
+@media (max-width: 30rem) {
+  .look-card {
+    --look-avatar: 4.75rem;
+  }
+}
+.look-gradient-neon {
+  background: linear-gradient(135deg, #ff2bd6, #7b2bff 50%, #29f3ff);
+}
+.look-gradient-sunset {
+  background: linear-gradient(135deg, #ffe600, #ff7a3d 45%, #ff2bd6);
+}
+.look-gradient-ocean {
+  background: linear-gradient(135deg, #0b1f6b, #1565c0 50%, #29f3ff);
+}

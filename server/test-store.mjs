@@ -85,7 +85,7 @@ export function createTestStore(seed = {}) {
   const state = { profiles: new Map(), submissions: new Map(), deletedAuthUsers: [], rateHits: new Map() };
 
   for (const p of seed.profiles ?? []) {
-    state.profiles.set(p.id, { display_name: '', is_admin: false, created_at: now(), ...p });
+    state.profiles.set(p.id, { display_name: '', is_admin: false, created_at: now(), avatar: null, banner: null, ...p });
   }
   for (const s of seed.submissions ?? []) {
     state.submissions.set(s.id, { ...submissionDefaults(), ...s });
@@ -118,7 +118,7 @@ export function createTestStore(seed = {}) {
     async insertProfile(row) {
       if (state.profiles.has(row.id)) throw uniqueViolation('profiles');
       if (handleTaken(row.handle)) throw uniqueViolation('profiles');
-      const profile = { id: row.id, handle: row.handle, display_name: row.display_name, is_admin: false, created_at: now() };
+      const profile = { id: row.id, handle: row.handle, display_name: row.display_name, is_admin: false, created_at: now(), avatar: null, banner: null };
       state.profiles.set(profile.id, profile);
       return { ...profile };
     },

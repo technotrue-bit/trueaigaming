@@ -15,6 +15,9 @@
  * @property {string} display_name
  * @property {boolean} is_admin
  * @property {string} created_at
+ * @property {string | null} [avatar] Null, 'preset:<id>' or an uploaded picture's address (src/shared/profile-looks.mjs).
+ *   Missing until supabase/migrations/0005_profile_looks.sql has run.
+ * @property {string | null} [banner] As avatar.
  */
 
 /**
@@ -47,7 +50,7 @@
  * @typedef {object} Store
  * @property {(userId: string) => Promise<Profile | null>} getProfile
  * @property {(row: { id: string, handle: string, display_name: string }) => Promise<Profile>} insertProfile
- * @property {(userId: string, patch: { handle?: string, display_name?: string }) => Promise<Profile>} updateProfile
+ * @property {(userId: string, patch: { handle?: string, display_name?: string, avatar?: string | null, banner?: string | null }) => Promise<Profile>} updateProfile
  * @property {(userId: string) => Promise<void>} deleteProfile
  * @property {(userId: string) => Promise<boolean>} isAdmin
  * @property {(userId: string) => Promise<void>} deleteAuthUser
