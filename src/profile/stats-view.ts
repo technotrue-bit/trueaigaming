@@ -1,25 +1,6 @@
 import './stats.css';
 import { el } from '../games';
-import { FLAG_POP_ANIMALS, FLAG_POP_WORLDS, GAME_NAMES, MAX_STARS, formatPlayTime, type PlayerStats } from '../shared/player-stats.mjs';
-
-/** One icon a badge, by id. Text only, so nothing loads. */
-const BADGE_ICONS: Record<string, string> = {
-  'first-match': '🏁',
-  'first-win': '🏆',
-  regular: '🎯',
-  champion: '👑',
-  'points-1k': '💰',
-  'world-traveler': '🧭',
-  'daily-3': '🔥',
-  'daily-7': '📅',
-  'daily-30': '⚡',
-  'stars-10': '⭐',
-  'stars-all': '🌟',
-  master: '🐾',
-  'hour-1': '⏱️',
-  'hours-10': '⌛',
-  explorer: '🗺️',
-};
+import { BADGE_ICONS, FLAG_POP_ANIMALS, FLAG_POP_WORLDS, GAME_NAMES, MAX_STARS, formatPlayTime, type PlayerStats } from '../shared/player-stats.mjs';
 
 const number = new Intl.NumberFormat('en-US');
 const n = (v: number): string => number.format(v);
