@@ -4,6 +4,7 @@ import './style.css';
 import './game-page.css';
 import { attachFeedback } from './feedback';
 import { bootPage } from './shared/page-boot.mjs';
+import { createDockEntry } from './shared/dock-entry.mjs';
 import { createVelocity, frames, settleTarget, spring } from './shared/swipe-motion.mjs';
 
 /**
@@ -108,6 +109,18 @@ function wireLivePreview(): void {
   let lifted = false;
   /** Play the game in the card as soon as the play page in the frame says it's listening. */
   let goWhenReady = false;
+  /* The history entry for the game on the whole screen, so the phone's own Back puts it back in its card. It waits for
+     the page to have just been touched (a tap in the game counts), because Safari hides an entry added by a swipe and
+     its Back then skips this page too, all the way to the home page (shared/dock-entry.mjs). Browsers without
+     navigator.userActivation add it at once, as before. */
+  const dockEntry = createDockEntry({
+    touched: () => navigator.userActivation?.isActive ?? true,
+    add: () => {
+      if (docked && !playing) history.pushState({ tagDock: true }, '');
+    },
+    every: (look, ms) => window.setInterval(look, ms),
+    stop: (id) => clearInterval(id),
+  });
   /** Where the game sits on the page: the whole screen while it's out of its picture, otherwise the first big picture. */
   const anchor = () => (lifted ? dockScreen : stage);
   const playUrl = new URL(href, location.href);
@@ -512,7 +525,7 @@ function wireLivePreview(): void {
     dock.classList.add('is-open');
     card!.classList.add('is-docked');
     setHands(true);
-    if (push) history.pushState({ tagDock: true }, '');
+    if (push) dockEntry.open();
     goInCard();
     dock.querySelector<HTMLButtonElement>('.gp-dock-close')?.focus({ preventScroll: true });
   }
@@ -522,6 +535,7 @@ function wireLivePreview(): void {
     if (!docked) return;
     docked = false;
     goWhenReady = false;
+    dockEntry.cancel();
     setHands(false);
     dock.classList.remove('is-open');
     body.classList.remove('is-card-play');
