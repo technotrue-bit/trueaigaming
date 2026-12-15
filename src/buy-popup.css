@@ -3,13 +3,12 @@
   width: min(34rem, calc(100vw - 1.5rem));
   max-height: calc(100dvh - 1.5rem);
   padding: 0;
-  overflow: auto;
+  overflow: hidden;
   color: var(--muted);
   background: var(--bg-2);
   border: 1px solid rgb(255 43 214 / 0.45);
   border-radius: var(--radius);
   box-shadow: 0 0 50px rgb(255 43 214 / 0.35);
-  overscroll-behavior: contain;
 }
 .buy-pop::backdrop {
   background: rgb(5 0 18 / 0.75);
@@ -18,8 +17,11 @@
 html:has(.buy-pop[open]) {
   overflow: hidden;
 }
+/* The content scrolls inside the box, so the close button (placed against the box itself) stays in view. */
 .buy-pop-inner {
-  position: relative;
+  max-height: calc(100dvh - 1.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 .buy-pop-close {
   position: absolute;

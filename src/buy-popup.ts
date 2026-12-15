@@ -43,7 +43,10 @@ function readDetails(game: Game): Promise<Details | null> {
           shots.push({ src, alt: img.getAttribute('alt') ?? '', caption: fig.querySelector('figcaption')?.textContent?.trim() ?? '' });
         }
         const by = doc.querySelector('.gp-by')?.textContent?.trim() ?? '';
-        const facts = [...doc.querySelectorAll('.gp-facts li')].map((li) => li.textContent?.trim() ?? '').filter(Boolean);
+        // The price has its own box here, so the page's price chip ("Free", or "$4.99 to unlock") is left out.
+        const facts = [...doc.querySelectorAll('.gp-facts li')]
+          .map((li) => li.textContent?.trim() ?? '')
+          .filter((f) => f && f !== 'Free' && !f.endsWith(' to unlock'));
         return { shots, by, facts };
       })
       .catch(() => {
