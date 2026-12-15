@@ -25,6 +25,10 @@
       "destination": "/account.html"
     },
     {
+      "source": "/g/flag-catch/",
+      "destination": "https://flag-catch.vercel.app/"
+    },
+    {
       "source": "/g/flag-catch/:path*",
       "destination": "https://flag-catch.vercel.app/:path*"
     }

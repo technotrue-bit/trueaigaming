@@ -120,6 +120,7 @@ test("every game with an offline copy has a /g/<id>/ address that passes through
   for (const [id, site] of copies) {
     assert.equal(games.find((g) => g.id === id)?.playUrl, site);
     assert.ok(vercel.rewrites.some((r) => r.source === `/g/${id}/:path*` && r.destination === `${site}/:path*`));
+    assert.ok(vercel.rewrites.some((r) => r.source === `/g/${id}/` && r.destination === `${site}/`));
     assert.ok(vercel.redirects.some((r) => r.source === `/g/${id}` && r.destination === `/g/${id}/`));
   }
   // The copy gets its own page rules after the site-wide ones, so they are the ones that apply to it.
