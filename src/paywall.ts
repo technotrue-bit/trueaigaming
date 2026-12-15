@@ -109,6 +109,30 @@ export async function ownedGames(): Promise<string[] | null> {
   }
 }
 
+/** True when players can sign in (and so buy) on this build. */
+export function accountsOpen(): boolean {
+  return ACCOUNTS_ON;
+}
+
+/**
+ * Opens Stripe's checkout page for the game. Only a checkout.stripe.com address is followed; anything else, or no
+ * answer, puts a message in `status` and lets the player try again.
+ */
+export async function startCheckout(gameId: string, button: HTMLButtonElement, status: HTMLElement): Promise<void> {
+  button.disabled = true;
+  status.textContent = 'Opening checkout…';
+  try {
+    const { apiFetch } = await import('./account/api');
+    const reply = await apiFetch<{ url?: unknown }>('/api/purchases', { method: 'POST', body: JSON.stringify({ game: gameId }) });
+    const url = typeof reply.url === 'string' ? reply.url : '';
+    if (!url.startsWith('https://checkout.stripe.com/')) throw new Error('Checkout did not open');
+    location.assign(url);
+  } catch (err) {
+    button.disabled = false;
+    status.textContent = err instanceof Error && err.name === 'ApiError' ? err.message : 'Checkout did not open, try again';
+  }
+}
+
 /** The label of a locked game's buttons. */
 export function buyLabel(cents: number): string {
   return `Buy now · ${priceText(cents)}`;
@@ -221,20 +245,7 @@ export async function unlockGame(game: Game, mount: HTMLElement): Promise<void> 
 
   status.textContent = back ? "Your payment went through, but the game isn't on your account yet. Refresh in a minute." : '';
   const buy = buyButton();
-  buy.addEventListener('click', async () => {
-    buy.disabled = true;
-    status.textContent = 'Opening checkout…';
-    try {
-      const { apiFetch } = await import('./account/api');
-      const reply = await apiFetch<{ url?: unknown }>('/api/purchases', { method: 'POST', body: JSON.stringify({ game: game.id }) });
-      const url = typeof reply.url === 'string' ? reply.url : '';
-      if (!url.startsWith('https://checkout.stripe.com/')) throw new Error('Checkout did not open');
-      location.assign(url);
-    } catch (err) {
-      buy.disabled = false;
-      status.textContent = err instanceof Error && err.name === 'ApiError' ? err.message : 'Checkout did not open, try again';
-    }
-  });
+  buy.addEventListener('click', () => void startCheckout(game.id, buy, status));
   show(buy);
   return new Promise<void>(() => {});
 }

@@ -80,6 +80,9 @@ for `'apple'`, so an App Store purchase can unlock the same account later.
 
 - Locked, a paid game shows grayed out with a **Buy now · $4.99** badge on its card, its game page and its play
   screen. Once the player owns it, it shows and plays as normal.
+- Tapping a locked game's card on the home page opens a pop-up (src/buy-popup.ts) with its screenshots and facts from
+  its game page, the price, what buying gets you, how paying works (Stripe checkout: card, Apple Pay or Google Pay)
+  and Buy now. Signed out, the button reads Sign in to buy.
 - A bought game plays from the site's own copy at `/g/<id>/` (`vercel.json` passes it through to the game's own
   site), so the site's service worker (`public/sw.js`) can keep its files. On the play screen, the download button
   saves the game on the device. With a connection the newest files always load first, so updates arrive on their own.

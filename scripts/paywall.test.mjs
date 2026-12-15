@@ -143,3 +143,26 @@ test('a bought game plays from the site copy, and the play page offers it offlin
   assert.ok(play.indexOf('offerOffline(game, offlineBtn, stage)') > lock);
   assert.match(read('play.html'), /<button id="offline" class="hud-btn" type="button" aria-label="Play offline" hidden>/);
 });
+
+test('tapping a locked game card opens the buy pop-up before any other click handler can leave the page', () => {
+  const home = read('src/home.ts');
+  assert.match(home, /closest<HTMLLIElement>\('li\.card\.is-locked\[data-game\]'\)/);
+  assert.match(home, /event\.preventDefault\(\);[\s\S]*import\('\.\/buy-popup'\)/);
+  assert.match(home, /\{ capture: true \}/);
+  // The grid's own tap handler steps aside for a tap that was already handled.
+  assert.match(home, /if \(event\.defaultPrevented \|\| event\.button !== 0\) return;/);
+});
+
+test('the buy pop-up shows screenshots, price and how to pay, and checkout only goes to Stripe', () => {
+  const pop = read('src/buy-popup.ts');
+  for (const part of ['How to pay', 'priceText(cents)', 'paywall-perks', "'Sign in to buy'", 'startCheckout(game.id, buy, status)']) {
+    assert.ok(pop.includes(part), `pop-up is missing ${part}`);
+  }
+  // Pictures come only from this site's own paths, read from the game's built page.
+  assert.match(pop, /src\.startsWith\('\/'\) && !src\.startsWith\('\/\/'\)/);
+  assert.match(pop, /querySelectorAll\('figure\.gp-slide'\)/);
+  assert.match(read('src/paywall.ts'), /if \(!url\.startsWith\('https:\/\/checkout\.stripe\.com\/'\)\) throw/);
+  // The game page still carries the parts the pop-up reads.
+  const page = gamePageHtml(loadGames().find((g) => g.id === 'flag-catch'));
+  for (const sel of ['class="gp-slide"', 'class="gp-by"', 'class="gp-facts"']) assert.ok(page.includes(sel), `game page lost ${sel}`);
+});
