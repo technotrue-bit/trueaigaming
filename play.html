@@ -48,7 +48,7 @@
           var id = params.get('id');
           var g = id && Object.prototype.hasOwnProperty.call(map, id) ? map[id] : null;
           // A paid game waits for play.ts to check the player owns it (src/paywall.ts), and so does ?paywall=demo.
-          if (!g || g.p || params.get('paywall') === 'demo') return;
+          if (!g || g.p || params.get('paywall')) return;
           var src = g.u.split('#')[0];
           if (g.d && params.get('daily') === '1') {
             var u = new URL(src);
@@ -93,6 +93,9 @@
         <button id="fullscreen" class="hud-btn" type="button" aria-label="Full screen" hidden>
           <svg class="icon-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
           <svg class="icon-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" /></svg>
+        </button>
+        <button id="offline" class="hud-btn" type="button" aria-label="Play offline" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
         </button>
         <a id="new-tab" class="hud-btn" href="/" target="_blank" rel="noopener" aria-label="Open game in a new tab" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></svg>

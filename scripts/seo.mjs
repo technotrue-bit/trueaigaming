@@ -307,10 +307,28 @@ const playAttrs = (g) => (g.external ? `href="${esc(g.playUrl)}" target="_blank"
 /** Cover link label: the cover opens the game's page, with its screenshots and how to play. Same text as home.ts card(). @param {Game} g */
 const coverLabel = (g) => `See ${esc(g.name)}: screenshots, how to play and more`;
 
+/**
+ * A paid game shows grayed out with Buy now until the visitor owns it (src/paywall.ts showLocked() writes the same).
+ * @param {Game} g
+ */
+function lockBadge(g) {
+  return g.priceCents ? `<span class="lock-badge"><span aria-hidden="true">🔒 </span>${buyText(g.priceCents)}</span>` : '';
+}
+
+/** @param {number} cents */
+function buyText(cents) {
+  return `Buy now · $${(cents / 100).toFixed(2)}`;
+}
+
+/** A button's label, with the Buy now label beside it for a paid game. @param {Game} g @param {string} open */
+function lockLabel(g, open) {
+  return g.priceCents ? `<span class="when-open">${open}</span><span class="when-locked">${buyText(g.priceCents)}</span>` : open;
+}
+
 /** Same markup and classes as card() in src/home.ts. @param {Game} g @param {number} index */
 export function cardHtml(g, index) {
   // One Play button. The play page's own controls can still open a hosted game in a new tab.
-  const actions = [`<a class="btn btn-primary btn-play" ${playAttrs(g)}>Play now</a>`];
+  const actions = [`<a class="btn btn-primary btn-play" ${playAttrs(g)}>${lockLabel(g, 'Play now')}</a>`];
   const players = playersText(g);
   const chips = [players ? `<li>${esc(players)}</li>` : '', g.daily ? '<li class="fact-daily">★ Daily challenge</li>' : ''].join('');
   const facts = chips ? `<ul class="card-facts">${chips}</ul>` : '';
@@ -320,9 +338,9 @@ export function cardHtml(g, index) {
     ? `<button class="card-info" type="button" aria-expanded="false" aria-controls="how-${id}" aria-label="How ${esc(g.name)} was made"><span aria-hidden="true">i</span></button>`
     : '';
   const how = g.howItWasMade ? `<div class="card-how" id="how-${id}" hidden><p>${esc(g.howItWasMade)}</p></div>` : '';
-  return `<li class="card" data-game="${id}">
+  return `<li class="card${g.priceCents ? ' is-locked" data-lock="' : ''}" data-game="${id}">
           <a class="card-cover" href="${esc(gamePath(g))}" aria-label="${coverLabel(g)}">
-            ${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="1280" height="720" decoding="async" ${cardImgPriority(index)}`, { cards: true })}<span class="${statusClass(g.status)}">${esc(g.status)}</span>
+            ${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="1280" height="720" decoding="async" ${cardImgPriority(index)}`, { cards: true })}<span class="${statusClass(g.status)}">${esc(g.status)}</span>${lockBadge(g)}
           </a>
           <div class="card-body">
             <div class="card-head">
@@ -516,10 +534,10 @@ export function gamePageHtml(g, details = loadDetails(g.id, g.name)) {
     </header>
     <main id="game" class="wrap gp-main">
       <a class="gp-back" href="/">← Back to all games</a>
-      <article class="gp-game">
+      <article class="gp-game${g.priceCents ? ' is-locked" data-lock="' : ''}" data-game="${esc(g.id)}">
         <div class="gp-media">
           <div class="gp-stage">
-            <figure class="gp-slide" id="gp-slide-0">${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="${g.thumbSize.width}" height="${g.thumbSize.height}" decoding="async" fetchpriority="high"`)}</figure>
+            <figure class="gp-slide" id="gp-slide-0">${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="${g.thumbSize.width}" height="${g.thumbSize.height}" decoding="async" fetchpriority="high"`)}${lockBadge(g)}</figure>
             ${media.slides.join('\n            ')}
             <span class="${statusClass(g.status)}">${esc(g.status)}</span>
           </div>${strip}
@@ -529,7 +547,7 @@ export function gamePageHtml(g, details = loadDetails(g.id, g.name)) {
           <p class="gp-by">By ${esc(g.author)}</p>
           <p class="gp-desc">${esc(g.description)}</p>
           <div class="gp-actions">
-            <a class="btn btn-primary btn-lg gp-play" ${playAttrs(g)}${g.priceCents ? ' data-paid=""' : ''}><span aria-hidden="true">▶</span> Play now</a>
+            <a class="btn btn-primary btn-lg gp-play" ${playAttrs(g)}${g.priceCents ? ' data-paid=""' : ''}>${lockLabel(g, '<span aria-hidden="true">▶</span> Play now')}</a>
           </div>
           <div class="gp-links">${newTab}${source}
           </div>

@@ -6,6 +6,7 @@ import { startAchievements } from './achievements';
 import { createWriteGate } from './shared/write-gate.mjs';
 import { el, loadGames, type Game } from './games';
 import { bootPage } from './shared/page-boot.mjs';
+import { offerOffline, withLocalCopy } from './offline';
 import { lockPrice, unlockGame } from './paywall';
 
 /** Safari (incl. older iPadOS) only ships the prefixed Fullscreen API. */
@@ -24,6 +25,7 @@ const title = document.getElementById('title') as HTMLHeadingElement;
 const hud = document.getElementById('hud') as HTMLElement;
 const fullscreenBtn = document.getElementById('fullscreen') as HTMLButtonElement;
 const newTab = document.getElementById('new-tab') as HTMLAnchorElement;
+const offlineBtn = document.getElementById('offline') as HTMLButtonElement;
 const frameWrap = document.getElementById('frame-wrap') as HTMLDivElement;
 
 /* ---------- Viewport tracking ----------
@@ -405,7 +407,7 @@ async function findGame(): Promise<Game | undefined> {
 }
 
 async function loadGame(): Promise<void> {
-  const game = await findGame();
+  let game = await findGame();
   if (!game) {
     showMessage('Game not found', "We couldn't find that game. It may have moved.");
   } else if (game.external) {
@@ -426,6 +428,10 @@ async function loadGame(): Promise<void> {
       // play.html leaves a paid game's frame alone; this only matters for a page built before the game was paid.
       (window as { __tagEarlyFrame?: HTMLIFrameElement }).__tagEarlyFrame?.remove();
       await unlockGame(game, frameWrap);
+      // Bought: it plays from this site's copy, which the player can keep on the device to play offline.
+      game = withLocalCopy(game);
+      currentGame = game;
+      offerOffline(game, offlineBtn, stage);
     }
     // A move link's save (taken off this page's address in play.html) goes only to the game that reads it, inside
     // the frame's #fragment, which is never sent to a server.

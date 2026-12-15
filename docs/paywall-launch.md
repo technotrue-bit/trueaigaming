@@ -75,3 +75,17 @@ start without one.
 Apple's rule 3.1.3(b) lets an app unlock a game bought on the website, as long as the app also sells it as an in-app
 purchase, and the app mustn't point iOS players to the website to buy. `game_purchases.source` already has room
 for `'apple'`, so an App Store purchase can unlock the same account later.
+
+## How a locked game looks, and playing offline
+
+- Locked, a paid game shows grayed out with a **Buy now · $4.99** badge on its card, its game page and its play
+  screen. Once the player owns it, it shows and plays as normal.
+- A bought game plays from the site's own copy at `/g/<id>/` (`vercel.json` passes it through to the game's own
+  site), so the site's service worker (`public/sw.js`) can keep its files. On the play screen, the download button
+  saves the game on the device. With a connection the newest files always load first, so updates arrive on their own.
+- Installing is the browser's own step: Install in Chrome and Edge (computers and Android), or Share, then Add to Home
+  Screen on iPhone and iPad. An iPhone home-screen app keeps its own sign-in, so the player signs in there once.
+- Offline, a bought game opens for 30 days after the last time the site checked the account online.
+- Preview test views for Flag Pop: `?paywall=demo` shows it locked, `?paywall=owned` shows it bought, with the offline
+  button. Neither works on trueaigaming.com.
+- Only games listed in `OFFLINE_COPIES` (src/offline.ts) have a copy; each needs its `/g/<id>/` rewrite in vercel.json.

@@ -3,6 +3,7 @@ import { trackEvent } from './analytics';
 import { attachFeedback } from './feedback';
 import { el, loadGames, statusClass, type Game } from './games';
 import { bootPage } from './shared/page-boot.mjs';
+import { demoHref, openOwned, salePrice, showLocked } from './paywall';
 
 /** Same as CARD_SIZES in scripts/perf.mjs. */
 const CARD_SIZES = '(min-width: 800px) 400px, calc(100vw - 2rem)';
@@ -131,6 +132,22 @@ function prerenderedMatches(games: Game[]): boolean {
   return ids.length === games.length && ids.every((id, i) => id === games[i].id);
 }
 
+/**
+ * A paid game's card shows grayed out with Buy now, and as normal once the visitor owns it. Built cards carry the lock
+ * when the paywall is on (scripts/seo.mjs); a preview's test view (?paywall=demo or owned) adds it here for Flag Pop.
+ */
+function lockCards(games: Game[]): void {
+  for (const li of grid.querySelectorAll<HTMLLIElement>('li.card[data-game]')) {
+    const game = games.find((g) => g.id === li.dataset.game);
+    const cents = game ? salePrice(game) : 0;
+    if (!cents || li.hasAttribute('data-lock')) continue;
+    const play = li.querySelector<HTMLAnchorElement>('a.btn-play');
+    if (play) play.href = demoHref(play.getAttribute('href') ?? '/');
+    showLocked(li, li.querySelector('.card-cover'), play ? [play] : [], cents);
+  }
+  void openOwned();
+}
+
 async function fillGrid(): Promise<void> {
   try {
     const games = await loadGames();
@@ -139,6 +156,7 @@ async function fillGrid(): Promise<void> {
       if (games.length === 0) grid.append(el('li', { class: 'empty' }, 'No games yet. Check back soon!'));
     }
     count.textContent = `${games.length} ${games.length === 1 ? 'game' : 'games'} ready to play`;
+    lockCards(games);
   } finally {
     grid.removeAttribute('aria-busy');
   }

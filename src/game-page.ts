@@ -4,6 +4,7 @@ import './style.css';
 import './game-page.css';
 import { attachFeedback } from './feedback';
 import { bootPage } from './shared/page-boot.mjs';
+import { DEMO_GAME, demoHref, openOwned, paywallDemo, showLocked } from './paywall';
 import { createDockEntry } from './shared/dock-entry.mjs';
 import { createVelocity, frames, settleTarget, spring } from './shared/swipe-motion.mjs';
 
@@ -87,6 +88,25 @@ function canRunLivePreview(): boolean {
   if (/^(slow-2g|2g|3g)$/.test(nav.connection?.effectiveType ?? '')) return false;
   if (typeof nav.deviceMemory === 'number' && nav.deviceMemory < 4) return false;
   return !matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * A paid game's page shows it grayed out with Buy now, and as normal once the visitor owns it. The built page carries
+ * the lock when the paywall is on; a preview's test view (?paywall=demo or owned) adds it here for Flag Pop.
+ */
+function wireLock(): void {
+  const card = document.querySelector<HTMLElement>('.gp-game');
+  const play = document.querySelector<HTMLAnchorElement>('a.gp-play');
+  if (!card || !play) return;
+  if (paywallDemo() && card.dataset.game === DEMO_GAME && !card.hasAttribute('data-lock')) {
+    play.setAttribute('data-paid', '');
+    play.href = demoHref(play.getAttribute('href') ?? '/');
+    showLocked(card, document.getElementById('gp-slide-0'), [play], 499);
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('.gp-links a[target="_blank"]')) {
+      if (link.textContent?.includes('new tab')) link.remove();
+    }
+  }
+  void openOwned();
 }
 
 function wireLivePreview(): void {
@@ -967,6 +987,7 @@ bootPage({
       }),
     () => trackShares(() => document.body.dataset.game),
     wireMenus,
+    wireLock,
     wireLivePreview,
   ],
   setup: wireGallery,
