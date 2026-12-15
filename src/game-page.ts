@@ -96,6 +96,8 @@ function wireLivePreview(): void {
   const href = play?.getAttribute('href') ?? '';
   const card = document.querySelector<HTMLElement>('.gp-game');
   if (!play || !stage || !firstSlide || !card || !href.startsWith('/play.html?')) return;
+  // A paid game opens only on the play page, behind its lock (src/paywall.ts): no game in the picture.
+  if (play.hasAttribute('data-paid')) return;
   /** Load the game in the picture by itself. Off, the game still loads when the visitor swipes the card to play in it. */
   const auto = canRunLivePreview();
   const body = document.body;

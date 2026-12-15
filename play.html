@@ -47,7 +47,8 @@
           var params = new URLSearchParams(location.search);
           var id = params.get('id');
           var g = id && Object.prototype.hasOwnProperty.call(map, id) ? map[id] : null;
-          if (!g) return;
+          // A paid game waits for play.ts to check the player owns it (src/paywall.ts), and so does ?paywall=demo.
+          if (!g || g.p || params.get('paywall') === 'demo') return;
           var src = g.u.split('#')[0];
           if (g.d && params.get('daily') === '1') {
             var u = new URL(src);

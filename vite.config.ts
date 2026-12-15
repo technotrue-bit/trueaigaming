@@ -139,6 +139,8 @@ function speed(initial: Game[]): Plugin {
               ...flag(g.cloudSave, 's'),
               ...flag(g.deviceCopy, 'v'),
               ...flag(g.online, 'o'),
+              // A paid game's price: play.html then leaves the frame to play.ts, which checks the player owns it.
+              ...size(g.priceCents, 'p'),
               ...size(g.minWidth, 'w'),
               ...size(g.minHeight, 'h'),
               ...size(g.minWidthLandscape, 'lw'),

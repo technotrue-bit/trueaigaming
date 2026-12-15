@@ -6,6 +6,7 @@ import { startAchievements } from './achievements';
 import { createWriteGate } from './shared/write-gate.mjs';
 import { el, loadGames, type Game } from './games';
 import { bootPage } from './shared/page-boot.mjs';
+import { lockPrice, unlockGame } from './paywall';
 
 /** Safari (incl. older iPadOS) only ships the prefixed Fullscreen API. */
 interface WebkitDocument extends Document {
@@ -356,6 +357,7 @@ interface BakedGame {
   s?: unknown;
   v?: unknown;
   o?: unknown;
+  p?: unknown;
   w?: unknown;
   h?: unknown;
   lw?: unknown;
@@ -382,6 +384,7 @@ function bakedGame(gameId: string | null): Game | undefined {
     cloudSave: on(g.s),
     deviceCopy: on(g.v),
     online: on(g.o),
+    priceCents: typeof g.p === 'number' && Number.isInteger(g.p) && g.p >= 50 && g.p <= 9999 ? g.p : undefined,
     minWidth: size(g.w),
     minHeight: size(g.h),
     minWidthLandscape: size(g.lw),
@@ -412,9 +415,18 @@ async function loadGame(): Promise<void> {
     document.title = `${game.name}: TrueAIGaming`;
     title.textContent = game.name;
     currentGame = game;
-    newTab.href = game.playUrl;
-    newTab.hidden = false;
+    // A paid game (src/paywall.ts) keeps its own address off this page, and waits here until the player owns it.
+    const locked = lockPrice(game) > 0;
+    newTab.href = locked ? '/' : game.playUrl;
+    newTab.hidden = locked;
     fullscreenBtn.hidden = !canFullscreen;
+    if (locked) {
+      // The game page never previews a paid game, so a preview frame has nothing to show.
+      if (preview) return;
+      // play.html leaves a paid game's frame alone; this only matters for a page built before the game was paid.
+      (window as { __tagEarlyFrame?: HTMLIFrameElement }).__tagEarlyFrame?.remove();
+      await unlockGame(game, frameWrap);
+    }
     // A move link's save (taken off this page's address in play.html) goes only to the game that reads it, inside
     // the frame's #fragment, which is never sent to a server.
     const move = (window as { __tagMove?: unknown }).__tagMove;

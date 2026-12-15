@@ -41,11 +41,21 @@ export interface Game {
   online?: boolean;
   /** The game has a daily challenge of its own; its card gets a small "Daily challenge" chip. */
   daily?: boolean;
+  /**
+   * Price in US cents when the game is sold on the site (src/paywall.ts). Must match server/paid-games.mjs. It only
+   * locks the game when the build sets VITE_PAYWALL_ENABLED.
+   */
+  priceCents?: number;
 }
 
 /** Min-size hints must be sane CSS pixel sizes; anything else is ignored so the play page defaults apply. */
 function minSize(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value >= 200 && value <= 4000 ? Math.round(value) : undefined;
+}
+
+/** A sane price for a game on this site, in cents. Games hosted elsewhere are never sold here. */
+function priceCents(value: unknown, external: unknown): number | undefined {
+  return external !== true && typeof value === 'number' && Number.isInteger(value) && value >= 50 && value <= 9999 ? value : undefined;
 }
 
 function positiveInt(value: unknown): number | undefined {
@@ -115,6 +125,7 @@ function parseGame(raw: unknown): Game | null {
     deviceCopy: r.deviceCopy === true && r.external !== true ? true : undefined,
     online: r.online === true && r.external !== true ? true : undefined,
     daily: r.daily === true ? true : undefined,
+    priceCents: priceCents(r.priceCents, r.external),
   };
 }
 

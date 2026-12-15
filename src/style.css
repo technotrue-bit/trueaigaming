@@ -1080,3 +1080,15 @@ a {
 .look-gradient-ocean {
   background: linear-gradient(135deg, #0b1f6b, #1565c0 50%, #29f3ff);
 }
+
+/* Lock screen for a paid game (src/paywall.ts). */
+.paywall p {
+  max-width: 32rem;
+}
+.paywall .paywall-status:empty {
+  display: none;
+}
+.paywall .paywall-status,
+.paywall .paywall-note {
+  font-size: 0.9rem;
+}

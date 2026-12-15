@@ -49,6 +49,8 @@ export const PAGES_DIR = join(ROOT, 'games');
  * @property {boolean} [deviceCopy] The play page keeps a copy of the game's save on the device. Same rule as src/games.ts.
  * @property {boolean} [online] The game has live online matches and gets a match ticket. Same rule as src/games.ts.
  * @property {boolean} [daily] The game has a daily challenge of its own. Same rule as src/games.ts.
+ * @property {number} [priceCents] Price in US cents when the game is sold on the site (src/paywall.ts). Kept only when
+ *   the build sets VITE_PAYWALL_ENABLED to 'true', so with the switch off every page and dist/games.json read as free.
  */
 
 // ---------- Escaping ----------
@@ -196,6 +198,10 @@ export function loadGames(file = join(ROOT, 'public/games.json')) {
       deviceCopy: r.deviceCopy === true && r.external !== true ? true : undefined,
       online: r.online === true && r.external !== true ? true : undefined,
       daily: r.daily === true ? true : undefined,
+      priceCents:
+        process.env.VITE_PAYWALL_ENABLED === 'true' && r.external !== true && Number.isInteger(r.priceCents) && Number(r.priceCents) >= 50 && Number(r.priceCents) <= 9999
+          ? Number(r.priceCents)
+          : undefined,
     });
   }
   return games;
@@ -412,7 +418,7 @@ export function aboutHtml(g, extra = '') {
 function factChips(g) {
   return [
     playersText(g),
-    'Free',
+    g.priceCents ? `$${(g.priceCents / 100).toFixed(2)} to unlock` : 'Free',
     'Runs in your browser',
     g.online ? 'Online with friends' : '',
     g.daily ? '★ Daily challenge' : '',
@@ -428,7 +434,8 @@ function factChips(g) {
  */
 export function gamePageHtml(g, details = loadDetails(g.id, g.name)) {
   const source = g.repo ? `\n            <a class="btn btn-link" href="${esc(g.repo)}" target="_blank" rel="noopener">Source</a>` : '';
-  const newTab = g.external ? '' : `\n            <a class="btn btn-link" href="${esc(g.playUrl)}" target="_blank" rel="noopener">Open in a new tab ↗</a>`;
+  // A paid game keeps its own address off the page: it opens only through the play page's lock (src/paywall.ts).
+  const newTab = g.external || g.priceCents ? '' : `\n            <a class="btn btn-link" href="${esc(g.playUrl)}" target="_blank" rel="noopener">Open in a new tab ↗</a>`;
 
   // Gallery: the thumbnail is always slide 0; the content file adds screenshots, GIFs and gameplay video.
   const media = mediaHtml(details?.media ?? []);
@@ -522,7 +529,7 @@ export function gamePageHtml(g, details = loadDetails(g.id, g.name)) {
           <p class="gp-by">By ${esc(g.author)}</p>
           <p class="gp-desc">${esc(g.description)}</p>
           <div class="gp-actions">
-            <a class="btn btn-primary btn-lg gp-play" ${playAttrs(g)}><span aria-hidden="true">▶</span> Play now</a>
+            <a class="btn btn-primary btn-lg gp-play" ${playAttrs(g)}${g.priceCents ? ' data-paid=""' : ''}><span aria-hidden="true">▶</span> Play now</a>
           </div>
           <div class="gp-links">${newTab}${source}
           </div>

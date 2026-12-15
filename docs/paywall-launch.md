@@ -1,0 +1,77 @@
+# Paywall launch checklist
+
+The code to sell a game on the site is done and switched off. With it off, every game plays free exactly as before.
+A game locks only when **both** of these are true:
+
+- the build sets `VITE_PAYWALL_ENABLED=true` (and the server `PAYWALL_ENABLED=true`), and
+- the game is listed in `server/paid-games.mjs` with the same `priceCents` in `public/games.json`
+  (`scripts/paywall.test.mjs` fails if the two lists disagree).
+
+How it works: the play page shows a lock screen with the price. **Buy** opens Stripe's own checkout page, so card
+details never reach this site. Stripe tells the site through a signed webhook (`/api/purchases?from=stripe`), and the
+game is added to the player's account (`game_purchases` table), on every device where they sign in. A full refund in
+Stripe locks it again. Players must be signed in with a verified email to buy. The game page shows "$X to unlock" in
+place of "Free", has no "Open in a new tab" link, and doesn't preview the game in its picture.
+
+Try the lock screen on any preview build with `?paywall=demo`, for example
+`/play.html?id=flag-catch&paywall=demo`. It charges nothing and never shows on trueaigaming.com.
+
+Steps 1 to 3 open or change accounts at outside services and are the owner's to do.
+
+## 1. Stripe account
+
+1. Create a Stripe account at stripe.com and finish its business details, identity check and bank account for payouts.
+2. Add a refund policy and a contact email to the site's terms (Stripe asks for both on sites it pays out to).
+3. Optional: turn on **Stripe Tax** if you want Stripe to work out sales tax and VAT (0.5% a sale), then set
+   `STRIPE_AUTOMATIC_TAX=true` in step 4.
+
+## 2. Supabase
+
+Run `supabase/migrations/0007_game_purchases.sql` in the SQL Editor, once. With no rows it changes nothing.
+
+## 3. Stripe webhook
+
+**Stripe Dashboard → Developers → Webhooks → Add endpoint:**
+
+- URL: `https://trueaigaming.com/api/purchases?from=stripe` (a preview build's address for testing)
+- Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`
+
+Copy the endpoint's signing secret (`whsec_...`).
+
+## 4. Vercel environment variables
+
+Add to **Preview** first, with Stripe's **test mode** keys. Mark the secrets as Sensitive.
+
+| Variable | Value |
+| --- | --- |
+| `STRIPE_SECRET_KEY` | Stripe secret key (`sk_test_...` first, `sk_live_...` to go live) (Sensitive) |
+| `STRIPE_WEBHOOK_SECRET` | The webhook's signing secret (Sensitive) |
+| `PAYWALL_ENABLED`, `VITE_PAYWALL_ENABLED` | `true` |
+| `STRIPE_AUTOMATIC_TAX` | `true` only if Stripe Tax is set up |
+
+## 5. Price the game
+
+Add the game to `server/paid-games.mjs` (for example `'flag-catch': { name: 'Flag Pop', cents: 499 }`) and give its
+`public/games.json` entry `"priceCents": 499`.
+
+## 6. Test on a preview build
+
+Buy the game with Stripe's test card `4242 4242 4242 4242` while signed in. Check it opens, that it opens on a second
+device after signing in, and that a full refund in the Stripe dashboard locks it again.
+
+## 7. Go live
+
+Swap in the live keys and the live webhook secret for **Production**, then redeploy.
+
+## Known gap
+
+The paywall locks the game on trueaigaming.com. Each game still has its own address on Vercel (for Flag Pop,
+`flag-catch.vercel.app`), and that address keeps playing free. Closing it needs a small change in the game itself:
+the play page hands it a signed pass from the site (the same way online match tickets work), and the game won't
+start without one.
+
+## The iOS app
+
+Apple's rule 3.1.3(b) lets an app unlock a game bought on the website, as long as the app also sells it as an in-app
+purchase, and the app mustn't point iOS players to the website to buy. `game_purchases.source` already has room
+for `'apple'`, so an App Store purchase can unlock the same account later.
