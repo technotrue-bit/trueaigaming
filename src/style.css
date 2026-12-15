@@ -1178,7 +1178,7 @@ a {
   padding: 1.5rem;
   text-align: center;
   color: var(--muted);
-  background: var(--panel);
+  background: var(--bg-2);
   border-radius: var(--radius);
   box-shadow: 0 0 40px rgb(0 0 0 / 0.7);
   transform: translate(-50%, -50%);
