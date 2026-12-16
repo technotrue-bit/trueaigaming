@@ -107,6 +107,14 @@ function wireLock(): void {
     for (const link of document.querySelectorAll<HTMLAnchorElement>('.gp-links a[target="_blank"]')) {
       if (link.textContent?.includes('new tab')) link.remove();
     }
+    // The facts read as the built page's do: Free demo, and the full game on Steam.
+    const free = [...document.querySelectorAll<HTMLLIElement>('.gp-facts li')].find((li) => li.textContent === 'Free');
+    if (free) {
+      free.textContent = 'Free demo';
+      const steamFact = document.createElement('li');
+      steamFact.textContent = 'Full game on Steam';
+      free.after(steamFact);
+    }
   }
   if (!steam && paywallDemo() && card.dataset.game === DEMO_GAME && !card.hasAttribute('data-lock')) {
     play.setAttribute('data-paid', '');
