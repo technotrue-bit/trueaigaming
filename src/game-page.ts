@@ -5,6 +5,7 @@ import './game-page.css';
 import { attachFeedback } from './feedback';
 import { bootPage } from './shared/page-boot.mjs';
 import { DEMO_GAME, demoHref, openOwned, paywallDemo, showLocked } from './paywall';
+import { showDemo, steamLink } from './steam';
 import { createDockEntry } from './shared/dock-entry.mjs';
 import { createVelocity, frames, settleTarget, spring } from './shared/swipe-motion.mjs';
 
@@ -98,7 +99,16 @@ function wireLock(): void {
   const card = document.querySelector<HTMLElement>('.gp-game');
   const play = document.querySelector<HTMLAnchorElement>('a.gp-play');
   if (!card || !play) return;
-  if (paywallDemo() && card.dataset.game === DEMO_GAME && !card.hasAttribute('data-lock')) {
+  // Preview test view of a Steam game: a free demo with a Steam button (built pages for Steam games already show it).
+  const steam = steamLink({ id: card.dataset.game ?? '' });
+  if (steam && !card.hasAttribute('data-demo')) {
+    play.href = demoHref(play.getAttribute('href') ?? '/');
+    showDemo(card, document.getElementById('gp-slide-0'), play, steam);
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('.gp-links a[target="_blank"]')) {
+      if (link.textContent?.includes('new tab')) link.remove();
+    }
+  }
+  if (!steam && paywallDemo() && card.dataset.game === DEMO_GAME && !card.hasAttribute('data-lock')) {
     play.setAttribute('data-paid', '');
     play.href = demoHref(play.getAttribute('href') ?? '/');
     showLocked(card, document.getElementById('gp-slide-0'), [play], 499);

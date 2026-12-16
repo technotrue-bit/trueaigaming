@@ -1,5 +1,8 @@
 # Paywall launch checklist
 
+Games that are on Steam don't use the paywall: they play free on the site as a demo (see "Steam games: a free demo"
+at the end). The paywall is for games sold here, like a submitted game whose maker wants to charge for it.
+
 The code to sell a game on the site is done and switched off. With it off, every game plays free exactly as before.
 A game locks only when **both** of these are true:
 
@@ -51,7 +54,7 @@ Add to **Preview** first, with Stripe's **test mode** keys. Mark the secrets as 
 
 ## 5. Price the game
 
-Add the game to `server/paid-games.mjs` (for example `'flag-catch': { name: 'Flag Pop', cents: 499 }`) and give its
+Add the game to `server/paid-games.mjs` (for example `'some-game': { name: 'Some Game', cents: 499 }`) and give its
 `public/games.json` entry `"priceCents": 499`.
 
 ## 6. Test on a preview build
@@ -92,3 +95,26 @@ for `'apple'`, so an App Store purchase can unlock the same account later.
 - Preview test views for Flag Pop: `?paywall=demo` shows it locked, `?paywall=owned` shows it bought, with the offline
   button. Neither works on trueaigaming.com.
 - Only games listed in `OFFLINE_COPIES` (src/offline.ts) have a copy; each needs its `/g/<id>/` rewrite in vercel.json.
+
+## Steam games: a free demo
+
+A game that is also sold on Steam plays free on the site as a demo, and is never locked by the paywall, even if it has
+a price. To mark one, give its `public/games.json` entry its Steam store page:
+
+```json
+"steamUrl": "https://store.steampowered.com/app/<app id>/<name>/"
+```
+
+Only a `https://store.steampowered.com/app/<number>` address counts; anything else is ignored.
+
+- Its card and game page show a **Free demo** badge, Play reads **Play demo**, and a **Get it on Steam** button opens
+  the store page in a new tab. The play screen has a Steam button in its top bar.
+- The play page opens the game with `?demo=1` added to its address. **What the demo holds is up to the game itself**:
+  the game reads `demo=1` and limits itself (for example, the first world and the starter animals).
+- When the demo is over, the game can send `window.parent.postMessage({ type: 'tag:demo-end' }, '*')`. The play page
+  then shows "That's the end of the demo" with the Steam button and a "Play the demo again" button. It only listens to
+  the game's own frame.
+- The game's own address (for Flag Pop, `flag-catch.vercel.app`) opens whatever the game shows without `demo=1`. To
+  keep the full game on Steam only, the game's web build should always be the demo.
+- Preview test view: `?steam=demo` shows Flag Pop as a Steam game, with the button linking to Steam's store front until
+  it has a store page. It never works on trueaigaming.com.

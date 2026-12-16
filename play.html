@@ -47,9 +47,15 @@
           var params = new URLSearchParams(location.search);
           var id = params.get('id');
           var g = id && Object.prototype.hasOwnProperty.call(map, id) ? map[id] : null;
-          // A paid game waits for play.ts to check the player owns it (src/paywall.ts), and so does ?paywall=demo.
-          if (!g || g.p || params.get('paywall')) return;
+          // A paid game waits for play.ts to check the player owns it (src/paywall.ts), and so do the preview test views.
+          if (!g || g.p || params.get('paywall') || params.get('steam')) return;
           var src = g.u.split('#')[0];
+          // A Steam game plays its demo here (src/steam.ts).
+          if (g.sd) {
+            var du = new URL(src);
+            du.searchParams.set('demo', '1');
+            src = du.href;
+          }
           if (g.d && params.get('daily') === '1') {
             var u = new URL(src);
             u.searchParams.set('daily', '1');
@@ -97,6 +103,9 @@
         <button id="offline" class="hud-btn" type="button" aria-label="Play offline" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
         </button>
+        <a id="steam" class="hud-btn hud-steam" href="/" target="_blank" rel="noopener" aria-label="Get the full game on Steam (opens in a new tab)" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h15l-2 8H8L6 4H3M9 20h.01M18 20h.01" /></svg>
+        </a>
         <a id="new-tab" class="hud-btn" href="/" target="_blank" rel="noopener" aria-label="Open game in a new tab" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></svg>
         </a>

@@ -46,6 +46,11 @@ export interface Game {
    * locks the game when the build sets VITE_PAYWALL_ENABLED.
    */
   priceCents?: number;
+  /**
+   * The game's Steam store page (store.steampowered.com/app/...). The game is sold on Steam, so here it plays as a free
+   * demo with a link to Steam (src/steam.ts), and is never sold on the site itself.
+   */
+  steamUrl?: string;
 }
 
 /** Min-size hints must be sane CSS pixel sizes; anything else is ignored so the play page defaults apply. */
@@ -56,6 +61,20 @@ function minSize(value: unknown): number | undefined {
 /** A sane price for a game on this site, in cents. Games hosted elsewhere are never sold here. */
 function priceCents(value: unknown, external: unknown): number | undefined {
   return external !== true && typeof value === 'number' && Number.isInteger(value) && value >= 50 && value <= 9999 ? value : undefined;
+}
+
+/**
+ * A Steam store page for a game: https://store.steampowered.com/app/<number>/..., nothing else. Same rule as
+ * src/shared/steam-url.mjs, which the build uses (scripts/paywall.test.mjs checks the two agree).
+ */
+export function isSteamUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname === 'store.steampowered.com' && !url.username && !url.password && !url.port && /^\/app\/\d+(\/|$)/.test(url.pathname);
+  } catch {
+    return false;
+  }
 }
 
 function positiveInt(value: unknown): number | undefined {
@@ -125,7 +144,9 @@ function parseGame(raw: unknown): Game | null {
     deviceCopy: r.deviceCopy === true && r.external !== true ? true : undefined,
     online: r.online === true && r.external !== true ? true : undefined,
     daily: r.daily === true ? true : undefined,
-    priceCents: priceCents(r.priceCents, r.external),
+    // A Steam game plays here as a demo and is never sold on the site: its price, if any, is ignored.
+    priceCents: isSteamUrl(r.steamUrl) ? undefined : priceCents(r.priceCents, r.external),
+    steamUrl: r.external !== true && isSteamUrl(r.steamUrl) ? new URL(r.steamUrl).href : undefined,
   };
 }
 

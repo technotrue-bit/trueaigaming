@@ -4,6 +4,7 @@ import { attachFeedback } from './feedback';
 import { el, loadGames, statusClass, type Game } from './games';
 import { bootPage } from './shared/page-boot.mjs';
 import { demoHref, openOwned, salePrice, showLocked } from './paywall';
+import { showDemo, steamLink } from './steam';
 
 /** Same as CARD_SIZES in scripts/perf.mjs. */
 const CARD_SIZES = '(min-width: 800px) 400px, calc(100vw - 2rem)';
@@ -167,9 +168,15 @@ function lockCards(games: Game[]): void {
   shown = games;
   for (const li of grid.querySelectorAll<HTMLLIElement>('li.card[data-game]')) {
     const game = games.find((g) => g.id === li.dataset.game);
+    const play = li.querySelector<HTMLAnchorElement>('a.btn-play');
+    // A Steam game plays here as a free demo, with a Steam button (src/steam.ts). Built cards already show it.
+    const steam = game ? steamLink(game) : null;
+    if (steam && !li.hasAttribute('data-demo')) {
+      if (play) play.href = demoHref(play.getAttribute('href') ?? '/');
+      showDemo(li, li.querySelector('.card-cover'), play, steam);
+    }
     const cents = game ? salePrice(game) : 0;
     if (!cents || li.hasAttribute('data-lock')) continue;
-    const play = li.querySelector<HTMLAnchorElement>('a.btn-play');
     if (play) play.href = demoHref(play.getAttribute('href') ?? '/');
     showLocked(li, li.querySelector('.card-cover'), play ? [play] : [], cents);
   }

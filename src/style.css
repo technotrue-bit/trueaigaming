@@ -1204,3 +1204,34 @@ a {
 .offline-status:empty {
   display: none;
 }
+
+/* A game sold on Steam plays here as a free demo (src/steam.ts, scripts/seo.mjs): a badge on its picture and a Steam
+   button beside Play demo. */
+.demo-badge {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 1;
+  padding: 0.2rem 0.6rem;
+  font: 800 0.75rem/1.4 var(--font-body);
+  color: var(--bg);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  background: var(--cyan);
+  border-radius: 999px;
+}
+.btn-steam {
+  justify-content: center;
+  color: #fff;
+  background: linear-gradient(135deg, #1b2838, #2a475e);
+  border: 1px solid #66c0f4;
+}
+.btn-steam:hover {
+  color: #fff;
+  border-color: #fff;
+}
+.card-actions .btn-steam {
+  flex: 1 1 100%;
+  min-height: 44px;
+}

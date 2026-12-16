@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { PAID_GAMES } from '../server/paid-games.mjs';
 import { gamePageHtml, loadGames } from './seo.mjs';
+import { isSteamUrl } from '../src/shared/steam-url.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const read = (/** @type {string} */ f) => readFileSync(join(ROOT, f), 'utf8');
@@ -24,7 +25,7 @@ test('the paywall is switched off: nothing on the site is for sale yet', () => {
 });
 
 test('play.html never starts a paid game (or the demo lock) early', () => {
-  assert.match(read('play.html'), /if \(!g \|\| g\.p \|\| params\.get\('paywall'\)\) return;/);
+  assert.match(read('play.html'), /if \(!g \|\| g\.p \|\| params\.get\('paywall'\) \|\| params\.get\('steam'\)\) return;/);
   assert.match(read('vite.config.ts'), /\.\.\.size\(g\.priceCents, 'p'\)/);
 });
 
@@ -165,4 +166,104 @@ test('the buy pop-up shows screenshots, price and how to pay, and checkout only 
   // The game page still carries the parts the pop-up reads.
   const page = gamePageHtml(loadGames().find((g) => g.id === 'flag-catch'));
   for (const sel of ['class="gp-slide"', 'class="gp-by"', 'class="gp-facts"']) assert.ok(page.includes(sel), `game page lost ${sel}`);
+});
+
+// Steam games: a game that is also on Steam plays free on the site as a demo, never behind the paywall.
+
+/** games.json with Flag Pop on Steam (and, if asked, also priced), in a temporary folder. */
+function steamList(extra = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'steam-'));
+  const games = JSON.parse(read('public/games.json')).map((g) =>
+    g.id === 'flag-catch' ? { ...g, steamUrl: 'https://store.steampowered.com/app/123456/Flag_Pop/', ...extra } : g,
+  );
+  const file = join(dir, 'games.json');
+  writeFileSync(file, JSON.stringify(games));
+  return { file, done: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+test('only a real Steam store page counts as a Steam link', () => {
+  assert.ok(isSteamUrl('https://store.steampowered.com/app/123456/Flag_Pop/'));
+  assert.ok(isSteamUrl('https://store.steampowered.com/app/123456'));
+  for (const bad of [
+    'http://store.steampowered.com/app/123456/',
+    'https://store.steampowered.com.evil.example/app/1/',
+    'https://evil.example/?u=https://store.steampowered.com/app/1/',
+    'https://user@store.steampowered.com/app/1/',
+    'https://store.steampowered.com:8443/app/1/',
+    'https://store.steampowered.com/search/?term=flag',
+    'javascript:alert(1)',
+    42,
+    undefined,
+  ]) {
+    assert.equal(isSteamUrl(bad), false, String(bad));
+  }
+});
+
+test('the site and the build use the same Steam link rule', () => {
+  const games = read('src/games.ts');
+  const shared = read('src/shared/steam-url.mjs');
+  const rule = (src) => src.match(/return url\.protocol === [^;]+;/)?.[0];
+  assert.ok(rule(shared));
+  assert.equal(rule(games), rule(shared));
+});
+
+test('a Steam game is a free demo even with a price and the paywall on', async () => {
+  const { file, done } = steamList({ priceCents: 499 });
+  const before = process.env.VITE_PAYWALL_ENABLED;
+  try {
+    process.env.VITE_PAYWALL_ENABLED = 'true';
+    const { cardHtml } = await import('./seo.mjs');
+    const g = loadGames(file).find((x) => x.id === 'flag-catch');
+    assert.equal(g?.priceCents, undefined);
+    assert.equal(g?.steamUrl, 'https://store.steampowered.com/app/123456/Flag_Pop/');
+    const card = cardHtml(g, 0);
+    assert.ok(!card.includes('is-locked'));
+    assert.ok(!card.includes('Buy now'));
+    assert.ok(card.includes('data-demo=""'));
+    assert.ok(card.includes('<span class="demo-badge">Free demo</span>'));
+    assert.ok(card.includes('Play demo'));
+    assert.match(card, /<a class="btn btn-steam" href="https:\/\/store\.steampowered\.com\/app\/123456\/Flag_Pop\/" target="_blank" rel="noopener[^"]*">/);
+    const page = gamePageHtml(g);
+    assert.ok(!page.includes('data-paid'));
+    assert.ok(page.includes('<li>Free demo</li>'));
+    assert.ok(page.includes('Full game on Steam'));
+    assert.ok(page.includes('btn-steam'));
+    assert.ok(!page.includes('Open in a new tab'));
+  } finally {
+    if (before === undefined) delete process.env.VITE_PAYWALL_ENABLED;
+    else process.env.VITE_PAYWALL_ENABLED = before;
+    done();
+  }
+});
+
+test('a bad Steam link is ignored, and the game stays as it was', async () => {
+  const { file, done } = steamList({ steamUrl: 'https://store.steampowered.com.evil.example/app/1/' });
+  try {
+    const { cardHtml } = await import('./seo.mjs');
+    const g = loadGames(file).find((x) => x.id === 'flag-catch');
+    assert.equal(g?.steamUrl, undefined);
+    assert.ok(!cardHtml(g, 0).includes('btn-steam'));
+    assert.ok(!gamePageHtml(g).includes('evil.example'));
+  } finally {
+    done();
+  }
+});
+
+test('the play page asks a Steam game for its demo, also when it starts the game early', () => {
+  const play = read('src/play.ts');
+  assert.match(play, /steamLink\(game\) \? demoSrc\(/);
+  assert.match(read('src/steam.ts'), /searchParams\.set\('demo', '1'\)/);
+  assert.match(read('play.html'), /if \(g\.sd\) \{\s+var du = new URL\(src\);\s+du\.searchParams\.set\('demo', '1'\);/);
+  assert.match(read('vite.config.ts'), /sd: g\.steamUrl/);
+});
+
+test('the Steam test view is for previews only, and the end-of-demo note only listens to the game itself', () => {
+  const steam = read('src/steam.ts');
+  assert.match(steam, /host !== 'trueaigaming\.com' && host !== 'www\.trueaigaming\.com'/);
+  assert.match(steam, /event\.origin !== origin/);
+  assert.match(steam, /event\.source !== frame\.contentWindow/);
+});
+
+test('no game in games.json is on Steam yet', () => {
+  assert.ok(!JSON.parse(read('public/games.json')).some((g) => g.steamUrl !== undefined));
 });

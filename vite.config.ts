@@ -141,6 +141,8 @@ function speed(initial: Game[]): Plugin {
               ...flag(g.online, 'o'),
               // A paid game's price: play.html then leaves the frame to play.ts, which checks the player owns it.
               ...size(g.priceCents, 'p'),
+              // A Steam game's store page: play.html starts its demo (?demo=1) and play.ts links to Steam.
+              ...(typeof g.steamUrl === 'string' ? { sd: g.steamUrl } : {}),
               ...size(g.minWidth, 'w'),
               ...size(g.minHeight, 'h'),
               ...size(g.minWidthLandscape, 'lw'),

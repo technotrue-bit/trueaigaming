@@ -1,4 +1,5 @@
 import { el, type Game } from './games';
+import { isSteamTest, steamLink } from './steam';
 
 /**
  * The lock for a paid game. A game is paid when its games.json entry has `priceCents` (the server charges from
@@ -11,6 +12,9 @@ import { el, type Game } from './games';
  * sends the player back with ?bought=1; the page then waits a few seconds for Stripe's webhook to give the account the
  * game, and starts it.
  *
+ * A game that is on Steam (games.json `steamUrl`) is never locked here: it plays free as a demo (src/steam.ts). The
+ * paywall is for games sold on this site, like a submitted game whose maker wants to charge.
+ *
  * Two test views, on preview builds only (never on trueaigaming.com), for Flag Pop as if it cost $4.99:
  * `?paywall=demo` shows it locked (Buy charges nothing), and `?paywall=owned` shows it bought.
  */
@@ -18,7 +22,7 @@ import { el, type Game } from './games';
 export const PAYWALL_ENABLED = import.meta.env.VITE_PAYWALL_ENABLED === 'true';
 const ACCOUNTS_ON = import.meta.env.VITE_SUBMISSIONS_ENABLED === 'true';
 const DEMO_CENTS = 499;
-/** The game the preview test views lock: the first one planned for sale. */
+/** The game the preview test views lock, as an example of a paid game. */
 export const DEMO_GAME = 'flag-catch';
 /** How long a bought game keeps opening offline after the last online check of the account. */
 const OFFLINE_DAYS = 30;
@@ -40,6 +44,8 @@ export function isPaywallDemo(search: string = location.search, host: string = l
 
 /** The game's price when it is for sale (locked or owned), or 0 when it plays free. */
 export function salePrice(game: Game, demo: PaywallDemo = paywallDemo()): number {
+  // A game sold on Steam plays here as a free demo (src/steam.ts) and is never sold on the site.
+  if (steamLink(game)) return 0;
   if (demo) return game.id === DEMO_GAME ? (game.priceCents ?? DEMO_CENTS) : 0;
   return PAYWALL_ENABLED && game.priceCents ? game.priceCents : 0;
 }
@@ -166,12 +172,14 @@ export async function openOwned(): Promise<void> {
   }
 }
 
-/** On a preview test view, a link to the game's play page carries the view along. */
+/** On a preview test view (paywall or Steam demo), a link to the game's page or play page carries the view along. */
 export function demoHref(href: string): string {
   const demo = paywallDemo();
-  if (!demo) return href;
+  const steam = isSteamTest();
+  if (!demo && !steam) return href;
   const url = new URL(href, location.href);
-  url.searchParams.set('paywall', demo);
+  if (demo) url.searchParams.set('paywall', demo);
+  if (steam) url.searchParams.set('steam', 'demo');
   return url.pathname + url.search;
 }
 

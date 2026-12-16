@@ -8,6 +8,7 @@ import { el, loadGames, type Game } from './games';
 import { bootPage } from './shared/page-boot.mjs';
 import { offerOffline, withLocalCopy } from './offline';
 import { lockPrice, unlockGame } from './paywall';
+import { demoSrc, isSteamUrl, offerSteam, steamLink } from './steam';
 
 /** Safari (incl. older iPadOS) only ships the prefixed Fullscreen API. */
 interface WebkitDocument extends Document {
@@ -26,6 +27,7 @@ const hud = document.getElementById('hud') as HTMLElement;
 const fullscreenBtn = document.getElementById('fullscreen') as HTMLButtonElement;
 const newTab = document.getElementById('new-tab') as HTMLAnchorElement;
 const offlineBtn = document.getElementById('offline') as HTMLButtonElement;
+const steamBtn = document.getElementById('steam') as HTMLAnchorElement;
 const frameWrap = document.getElementById('frame-wrap') as HTMLDivElement;
 
 /* ---------- Viewport tracking ----------
@@ -342,7 +344,8 @@ const id = params.get('id');
 
 /** The game's address for the frame. A game with a daily challenge gets ?daily=1 (and nothing else) from a link that carries it. */
 function frameSrc(game: Game): string {
-  const base = game.playUrl.split('#')[0];
+  // A Steam game plays its demo here (src/steam.ts).
+  const base = steamLink(game) ? demoSrc(game.playUrl.split('#')[0]) : game.playUrl.split('#')[0];
   if (!game.daily || params.get('daily') !== '1') return base;
   const url = new URL(base);
   url.searchParams.set('daily', '1');
@@ -364,6 +367,7 @@ interface BakedGame {
   h?: unknown;
   lw?: unknown;
   lh?: unknown;
+  sd?: unknown;
 }
 
 /** The game from play.html's built-in map, for when games.json can't be fetched. Undefined when the id isn't there. */
@@ -387,6 +391,7 @@ function bakedGame(gameId: string | null): Game | undefined {
     deviceCopy: on(g.v),
     online: on(g.o),
     priceCents: typeof g.p === 'number' && Number.isInteger(g.p) && g.p >= 50 && g.p <= 9999 ? g.p : undefined,
+    steamUrl: isSteamUrl(g.sd) ? g.sd : undefined,
     minWidth: size(g.w),
     minHeight: size(g.h),
     minWidthLandscape: size(g.lw),
@@ -419,7 +424,8 @@ async function loadGame(): Promise<void> {
     currentGame = game;
     // A paid game (src/paywall.ts) keeps its own address off this page, and waits here until the player owns it.
     const locked = lockPrice(game) > 0;
-    newTab.href = locked ? '/' : game.playUrl;
+    newTab.href = locked ? '/' : frameSrc(game);
+    offerSteam(game, steamBtn, stage);
     newTab.hidden = locked;
     fullscreenBtn.hidden = !canFullscreen;
     if (locked) {
