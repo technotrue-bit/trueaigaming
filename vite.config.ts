@@ -177,6 +177,8 @@ export default defineConfig(async () => {
           profile: resolve(import.meta.dirname, 'profile.html'),
           privacy: resolve(import.meta.dirname, 'privacy.html'),
           terms: resolve(import.meta.dirname, 'terms.html'),
+          flagPopPrivacy: resolve(import.meta.dirname, 'flag-pop/privacy/index.html'),
+          flagPopSupport: resolve(import.meta.dirname, 'flag-pop/support/index.html'),
           ...writeGamePages(games),
         },
       },
