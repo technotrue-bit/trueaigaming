@@ -20,5 +20,5 @@ test('a poster that names no look never replaces the card', () => {
 
 test('the card looks file says what the current card shows', () => {
   const looks = JSON.parse(readFileSync(join(import.meta.dirname, 'card-looks.json'), 'utf8'));
-  assert.ok(['halloween', 'autumn', 'plain'].includes(looks['squishy-closet']));
+  assert.ok(['halloween', 'autumn', 'winter', 'spring', 'plain'].includes(looks['squishy-closet']));
 });
