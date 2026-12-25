@@ -1,5 +1,9 @@
 {
   "media": [
+    { "type": "image", "src": "/media/flag-catch/shark-carrier.webp", "alt": "Flag Pop gameplay: three shark jets launch off the Shark Carrier over a bright blue sea", "caption": "Shark Carrier: launch its jets and fly them yourself" },
+    { "type": "image", "src": "/media/flag-catch/mech-frog.webp", "alt": "Flag Pop gameplay: the Mech Frog robot with its sword and shield on a grassy hill", "caption": "Mech Frog, the new sword and shield robot" },
+    { "type": "image", "src": "/media/flag-catch/night-bat-bomber.webp", "alt": "Flag Pop gameplay: the Night Bat in its bat-winged bomber over a Christmas island", "caption": "Night Bat, now flying a bomber" },
+    { "type": "image", "src": "/media/flag-catch/nuke.webp", "alt": "Flag Pop gameplay: the Night Bat's nuke goes off across the water", "caption": "The nuke a Night Bat earns at 30 knockouts" },
     { "type": "image", "src": "/media/flag-catch/jet-raven.webp", "alt": "Flag Pop gameplay: the Jet Raven flies low over a snowy Christmas island and the sea", "caption": "Jet Raven, the new stealth jet" },
     { "type": "image", "src": "/media/flag-catch/tank-turtle.webp", "alt": "Flag Pop gameplay: the Tank Turtle in its green sniper tank", "caption": "Tank Turtle, the new sniper tank" },
     { "type": "image", "src": "/media/flag-catch/dozer-mammoth.webp", "alt": "Flag Pop gameplay: the Dozer Mammoth driving a yellow bulldozer", "caption": "Dozer Mammoth, the new bulldozer" },
@@ -43,20 +47,36 @@
     { "name": "Turbo Wolf", "description": "The fastest car on the island." },
     { "name": "Dozer Mammoth", "description": "A bulldozer that shrugs off shots." },
     { "name": "Heli Axolotl", "description": "The medic helicopter that brings your team back." },
+    { "name": "Apache Parrot", "description": "A quick attack helicopter with twin guns." },
     { "name": "Surf Penguin", "description": "Owns the ice and the waves." },
     { "name": "Ski Croc", "description": "Dives under fire and pops up where you least expect." },
     { "name": "Moto Bird", "description": "Sharp turns and big hops." },
     { "name": "Sky Eagle", "description": "Rules the sky with bombs away." },
-    { "name": "Jet Shark", "description": "Nothing is faster in the water." },
+    { "name": "Shark Carrier", "description": "A whole ship, with jets you launch and fly." },
     { "name": "Bowl Goldfish", "description": "Small, quick and full of surprises." },
     { "name": "Dash Panther", "description": "Razor sharp turns on land." },
     { "name": "Glide Fish", "description": "Brings a few little friends along." },
-    { "name": "Pogo Frog", "description": "Giant pogo jumps." },
-    { "name": "Night Bat", "description": "The fastest flyer, if you can handle it." },
+    { "name": "Mech Frog", "description": "A sword and shield robot that turns into a hopping frog." },
+    { "name": "Night Bat", "description": "A scary bomber with a very big bomb to earn." },
     { "name": "Jet Raven", "description": "A stealth jet with a surprise or two." },
     { "name": "Tank Turtle", "description": "A sniper tank that hits from far away." }
   ],
   "updates": [
+    {
+      "date": "2026-12-25",
+      "title": "Flag Pop 1.1",
+      "notes": [
+        "The Jet Shark is now the Shark Carrier, a ship that rules the sea. Fire its deck gun, or launch its jets and mini helicopter and fly them yourself.",
+        "The Pogo Frog is now the Mech Frog, a robot with a sword and shield that folds down into a hopping frog.",
+        "The Night Bat flies a bomber now, with a belly gun, a cannon out the side and a nuke at 30 knockouts.",
+        "New ride: the Apache Parrot attack helicopter, open from the start.",
+        "The Dozer Mammoth lobs grenades and gives teammates cover behind its blade, and the Heli Axolotl fires a capture net.",
+        "A new boss, the Cow Stryker, rolls into Conquest and Horde. Beat it and it fights for you.",
+        "Roll or loop to shake off a missile, and follow your rival with a new dogfight camera.",
+        "Four Daily Challenges every day, with hats, trails and dances to earn.",
+        "A new look: fuzzy animals, painted meadows, rolling waves, glowing skies, bigger explosions, and new menus and loading screens."
+      ]
+    },
     {
       "date": "2026-12-12",
       "title": "Flag Pop 1.0",
