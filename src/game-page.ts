@@ -86,6 +86,9 @@ function canRunLivePreview(): boolean {
   if (nav.connection?.saveData) return false;
   if (/^(slow-2g|2g|3g)$/.test(nav.connection?.effectiveType ?? '')) return false;
   if (typeof nav.deviceMemory === 'number' && nav.deviceMemory < 4) return false;
+  // Phones and tablets run the game on the same processor as the page, so loading it slows the whole site there.
+  // Computers keep the game's frame separate, so only they load it in the picture.
+  if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) return false;
   return !matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
