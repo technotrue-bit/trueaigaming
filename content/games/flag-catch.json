@@ -1,15 +1,13 @@
 {
   "media": [
-    { "type": "image", "src": "/media/flag-catch/shark-carrier.webp", "alt": "Flag Pop gameplay: three shark jets launch off the Shark Carrier over a bright blue sea", "caption": "Shark Carrier: launch its jets and fly them yourself" },
-    { "type": "image", "src": "/media/flag-catch/mech-frog.webp", "alt": "Flag Pop gameplay: the Mech Frog robot with its sword and shield on a grassy hill", "caption": "Mech Frog, the new sword and shield robot" },
-    { "type": "image", "src": "/media/flag-catch/night-bat-bomber.webp", "alt": "Flag Pop gameplay: the Night Bat in its bat-winged bomber over a Christmas island", "caption": "Night Bat, now flying a bomber" },
-    { "type": "image", "src": "/media/flag-catch/nuke.webp", "alt": "Flag Pop gameplay: the Night Bat's nuke goes off across the water", "caption": "The nuke a Night Bat earns at 30 knockouts" },
-    { "type": "image", "src": "/media/flag-catch/jet-raven.webp", "alt": "Flag Pop gameplay: the Jet Raven flies low over a snowy Christmas island and the sea", "caption": "Jet Raven, the new stealth jet" },
-    { "type": "image", "src": "/media/flag-catch/tank-turtle.webp", "alt": "Flag Pop gameplay: the Tank Turtle in its green sniper tank", "caption": "Tank Turtle, the new sniper tank" },
-    { "type": "image", "src": "/media/flag-catch/dozer-mammoth.webp", "alt": "Flag Pop gameplay: the Dozer Mammoth driving a yellow bulldozer", "caption": "Dozer Mammoth, the new bulldozer" },
-    { "type": "image", "src": "/media/flag-catch/heli-axolotl.webp", "alt": "Flag Pop gameplay: the Heli Axolotl medic helicopter hovering by the shore", "caption": "Heli Axolotl, the new medic helicopter" },
-    { "type": "image", "src": "/media/flag-catch/conquest.webp", "alt": "Flag Pop gameplay: a Conquest match with towers, helicopters and a bulldozer", "caption": "Conquest: hold zones in battles up to 128 a side" },
-    { "type": "image", "src": "/media/flag-catch/jet-raven-cockpit.webp", "alt": "Flag Pop gameplay: flying the Jet Raven with its boost, loop, roll, minigun and missile buttons", "caption": "Flying: boost, barrel roll, loop and lock-on missiles" }
+    { "type": "image", "src": "/media/flag-catch/rally-lion-rider.webp", "alt": "Flag Pop 1.1: the Choose Rider screen with Rally Lion on its quad and the animal roster", "caption": "Flag Pop 1.1: choose Rally Lion on the rider screen"},
+    { "type": "image", "src": "/media/flag-catch/rally-lion-gameplay.webp", "alt": "Flag Pop 1.1 gameplay: Rally Lion driving its quad across a sunny meadow with the clean HUD", "caption": "Flag Pop 1.1: Rally Lion in a live match"},
+    { "type": "image", "src": "/media/flag-catch/rally-lion-mane.webp", "alt": "Flag Pop 1.1: Rally Lion facing the camera, showing its new mane, button eyes and velvet fur", "caption": "Flag Pop 1.1: Rally Lion's new mane and button eyes"},
+    { "type": "image", "src": "/media/flag-catch/rally-lion-rear.webp", "alt": "Flag Pop 1.1: close rear view of Rally Lion's mane, velvet fur and quad", "caption": "Flag Pop 1.1: Rally Lion from behind"},
+    { "type": "image", "src": "/media/flag-catch/turbo-wolf.webp", "alt": "Flag Pop 1.1: Turbo Wolf close up in its buggy, with soft ears and a woolly coat", "caption": "Flag Pop 1.1: Turbo Wolf up close"},
+    { "type": "image", "src": "/media/flag-catch/dozer-mammoth-bulldozer.webp", "alt": "Flag Pop 1.1 gameplay: Dozer Mammoth driving its yellow bulldozer across a sunny meadow", "caption": "Flag Pop 1.1: Dozer Mammoth in its bulldozer"},
+    { "type": "image", "src": "/media/flag-catch/apache-parrot.webp", "alt": "Flag Pop 1.1 gameplay: Apache Parrot flying its attack helicopter over the island", "caption": "Flag Pop 1.1: Apache Parrot in its attack helicopter"},
+    { "type": "image", "src": "/media/flag-catch/capture-maps.webp", "alt": "Flag Pop 1.1: the Capture Maps screen with Home Isle and the other worlds", "caption": "Flag Pop 1.1: the Capture Maps picker"}
   ],
   "howToPlay": [
     "Pick an animal and join a team of 8 to 128 against a rival team.",
