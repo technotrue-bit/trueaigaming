@@ -8,17 +8,17 @@ import { mkdir } from 'node:fs/promises';
 
 /** [id, source, centre x, centre y, square side], in the source's 1280x720 pixels. */
 const AVATARS = [
-  ['mammoth', 'public/media/flag-catch/dozer-mammoth.webp', 635, 330, 330],
-  ['axolotl', 'public/media/flag-catch/heli-axolotl.webp', 640, 380, 300],
-  ['turtle', 'public/media/flag-catch/tank-turtle.webp', 655, 320, 280],
+  ['mammoth', 'public/media/flag-catch/dozer-mammoth-bulldozer.webp', 635, 330, 330],
+  ['axolotl', 'public/media/flag-catch/apache-parrot.webp', 640, 380, 300],
+  ['turtle', 'public/media/flag-catch/rally-lion-gameplay.webp', 655, 320, 280],
   ['squishy', 'public/thumbs/squishy-closet.webp', 670, 460, 290],
   ['party-island', 'public/thumbs/super-star-party.webp', 330, 500, 300],
 ];
 
 /** [id, source, top], each a full-width 3:1 strip of a 1280x720 source. */
 const BANNERS = [
-  ['flag-pop-island', 'public/media/flag-catch/heli-axolotl.webp', 60],
-  ['flag-pop-meadow', 'public/media/flag-catch/tank-turtle.webp', 100],
+  ['flag-pop-island', 'public/media/flag-catch/apache-parrot.webp', 60],
+  ['flag-pop-meadow', 'public/media/flag-catch/rally-lion-gameplay.webp', 100],
   ['aurora-beach', 'public/thumbs/squishy-closet.webp', 240],
 ];
 
