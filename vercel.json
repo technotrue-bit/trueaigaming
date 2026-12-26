@@ -23,6 +23,14 @@
     {
       "source": "/account",
       "destination": "/account.html"
+    },
+    {
+      "source": "/g/flag-catch/",
+      "destination": "https://flag-catch.vercel.app/"
+    },
+    {
+      "source": "/g/flag-catch/:path*",
+      "destination": "https://flag-catch.vercel.app/:path*"
     }
   ],
   "redirects": [
@@ -62,6 +70,11 @@
       "source": "/play",
       "destination": "/play.html",
       "permanent": true
+    },
+    {
+      "source": "/g/flag-catch",
+      "destination": "/g/flag-catch/",
+      "permanent": false
     }
   ],
   "headers": [
@@ -124,6 +137,19 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/g/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https: wss:; frame-ancestors 'self'; base-uri 'self'; form-action 'none'; object-src 'none'"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     }
