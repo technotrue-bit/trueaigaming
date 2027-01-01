@@ -48,6 +48,7 @@ jobs:
 
   iphone:
     needs: build
+    if: ${{ !contains(github.event.head_commit.message, '[no iphone]') }}
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -78,6 +79,7 @@ jobs:
 
   chromium:
     needs: build
+    if: ${{ !contains(github.event.head_commit.message, '[no chromium]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -97,7 +99,7 @@ jobs:
             SITE="$D/trueaigaming" OUT="report/chromium-$SET.json" RUNS=1 GAMES="{\"flag-catch\":\"$D/Flag-Catch\",\"squishy-closet\":\"$D/Squishy-closet\",\"super-star-party\":\"$D/super-star-party\"}" node tools/freeze/server.mjs > "report/chromium-$SET.log" 2>&1 &
             PID=$!
             sleep 2
-            CPU=4 PROFILE="prof-$SET" node tools/freeze/chromium.mjs || true
+            CPU=${CPU:-4} PROFILE="prof-$SET" node tools/freeze/chromium.mjs || true
             kill $PID || true
             cat "report/chromium-$SET.log"
             for f in prof-$SET/*.cpuprofile; do echo "== $SET $f" >> "report/profile-$SET.txt"; node tools/freeze/profile.mjs "$f" 110 >> "report/profile-$SET.txt"; done

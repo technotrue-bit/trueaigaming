@@ -11,7 +11,7 @@ const PROFILE = process.env.PROFILE;
 const browser =
   ENGINE === 'webkit'
     ? await webkit.launch()
-    : await chromium.launch({ args: ['--disable-dev-shm-usage', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', ...(process.env.ISOLATED ? [] : ['--disable-site-isolation-trials', '--disable-features=IsolateOrigins,site-per-process'])] });
+    : await chromium.launch({ args: ['--disable-dev-shm-usage', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', ...(process.env.ISOLATED ? [] : ['--disable-site-isolation-trials', '--disable-features=IsolateOrigins,site-per-process,BackForwardCache,ProactivelySwapBrowsingInstance,RenderDocument'])] });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 760 }, deviceScaleFactor: ENGINE === 'webkit' ? 2 : 1, isMobile: true, hasTouch: true });
 const status = async () => (await (await fetch(`${BASE}/__done`)).json());
 const { of } = await status();
@@ -19,6 +19,7 @@ for (let at = 0; at < of; at++) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('pageerror', String(e).slice(0, 300)));
   let cdp = null;
+  await page.goto(`${BASE}/__end`);
   if (ENGINE === 'chromium') {
     cdp = await ctx.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
