@@ -1,0 +1,167 @@
+== base-names prof-base-names/0.cpuprofile
+inclusive ms
+own ms
+== base-names prof-base-names/1.cpuprofile
+inclusive ms
+own ms
+== base-names prof-base-names/2.cpuprofile
+inclusive ms
+      1 (anonymous) __start?at=3:1
+own ms
+      1 (anonymous) __start?at=3:1
+== base-names prof-base-names/3.cpuprofile
+inclusive ms
+      1 (anonymous) play-D-mBRdmT.js:1
+own ms
+      1 (anonymous) play-D-mBRdmT.js:1
+== base-names prof-base-names/4.cpuprofile
+inclusive ms
+   2051 frame index-BPLznfiN.js:56201
+   2003 WebGLRenderer.render index-BPLznfiN.js:29996
+   1960 renderPostFx index-BPLznfiN.js:51739
+   1941 render postFxLazy-teEu0WEJ.js:1227
+   1941 render postFxLazy-teEu0WEJ.js:4683
+   1911 render postFxLazy-teEu0WEJ.js:3830
+   1625 WebGLRenderer.renderBufferDirect index-BPLznfiN.js:29804
+   1420 renderScene index-BPLznfiN.js:30149
+   1410 renderObjects index-BPLznfiN.js:30226
+   1403 renderObject index-BPLznfiN.js:30240
+   1224 setProgram index-BPLznfiN.js:30347
+    912 proto.<computed> :17
+    383 upload index-BPLznfiN.js:23567
+    372 goto index-BPLznfiN.js:31949
+    372 bootTo index-BPLznfiN.js:31934
+    372 enterBootScreen index-BPLznfiN.js:56129
+    372 (anonymous) index-BPLznfiN.js:56134
+    370 enter titleScreen-CWxQy3Cs.js:304
+    352 buildBoardScene boardScene-CHRUtf-y.js:5728
+    325 WebGLShadowMap.render index-BPLznfiN.js:25361
+    294 renderObject index-BPLznfiN.js:25593
+    291 setValue index-BPLznfiN.js:23559
+    217 onFirstUse index-BPLznfiN.js:24102
+    217 WebGLProgram.getUniforms index-BPLznfiN.js:24149
+    180 setValueM4 index-BPLznfiN.js:23043
+    170 setup index-BPLznfiN.js:20877
+    146 projectObject index-BPLznfiN.js:30091
+    125 setTexture2D index-BPLznfiN.js:26661
+    121 getProgram index-BPLznfiN.js:30258
+    116 (anonymous) index-BPLznfiN.js:1
+    113 setValueT1Array index-BPLznfiN.js:23338
+    107 setValueT1 index-BPLznfiN.js:23159
+    105 ensureStudioEnvironment index-BPLznfiN.js:54256
+    105 (anonymous) index-BPLznfiN.js:56171
+     98 fromScene index-BPLznfiN.js:21501
+     92 render index-BPLznfiN.js:22505
+     87 (garbage collector) :0
+     85 bindVertexArrayObject index-BPLznfiN.js:20900
+     82 buildBoardLanes boardScene-CHRUtf-y.js:483
+     79 buildIsland boardScene-CHRUtf-y.js:1022
+     77 bindTexture index-BPLznfiN.js:26167
+     75 update titleScreen-CWxQy3Cs.js:721
+     75 update index-BPLznfiN.js:32049
+     74 update index-BPLznfiN.js:22691
+     74 setValueM4Array index-BPLznfiN.js:23310
+     66 refreshMaterialUniforms index-BPLznfiN.js:28360
+     65 bakeLanes boardScene-CHRUtf-y.js:382
+     64 updateMatrixWorld index-BPLznfiN.js:8343
+     62 update index-BPLznfiN.js:19944
+     61 update boardScene-CHRUtf-y.js:6291
+     59 refreshUniformsCommon index-BPLznfiN.js:28403
+     58 acquireProgram index-BPLznfiN.js:24672
+     58 setValueV3f index-BPLznfiN.js:22977
+     57 WebGLProgram index-BPLznfiN.js:23809
+     55 buildFoliage boardScene-CHRUtf-y.js:1080
+     52 update index-BPLznfiN.js:22437
+     52 setValue index-BPLznfiN.js:23502
+     46 updateMatrix index-BPLznfiN.js:8328
+     45 _applyGGXFilter index-BPLznfiN.js:21759
+     45 _applyPMREM index-BPLznfiN.js:21738
+     45 boot index-BPLznfiN.js:56057
+     43 setMaterial index-BPLznfiN.js:26088
+     37 WebGLRenderer.setRenderTarget index-BPLznfiN.js:30594
+     36 confettiBurst index-BPLznfiN.js:41047
+     34 D play-D-mBRdmT.js:1
+     34 intersectsObject index-BPLznfiN.js:14084
+     33 appendChild :0
+     33 _sceneToCubeUV index-BPLznfiN.js:21645
+     32 beat ?probe=page.super-star-party.1:60
+     32 (anonymous) play-D-mBRdmT.js:1
+     32 buildTop boardScene-CHRUtf-y.js:692
+     31 useProgram index-BPLznfiN.js:25966
+     30 shade boardScene-CHRUtf-y.js:274
+     30 (anonymous) titleScreen-CWxQy3Cs.js:473
+     28 copyArray index-BPLznfiN.js:22941
+     28 uploadTexture index-BPLznfiN.js:26839
+     27 needsUpdate index-BPLznfiN.js:20947
+     27 render postFxLazy-teEu0WEJ.js:4590
+     27 markUniformsLightsNeedsUpdate index-BPLznfiN.js:30554
+     25 createBuffer index-BPLznfiN.js:19853
+     25 setValueM3 index-BPLznfiN.js:23029
+     24 computeVertexNormals index-BPLznfiN.js:11175
+     24 arraysEqual index-BPLznfiN.js:22934
+     24 buildIslets boardScene-CHRUtf-y.js:982
+     23 preload index-BPLznfiN.js:36
+     23 flatten index-BPLznfiN.js:22916
+     23 (anonymous) index-BPLznfiN.js:51
+     23 WebGLRenderer index-BPLznfiN.js:29389
+     22 put boardScene-CHRUtf-y.js:308
+     20 getProgramCacheKey index-BPLznfiN.js:24495
+     19 render postFxLazy-teEu0WEJ.js:610
+     19 prefetch index-BPLznfiN.js:31865
+     19 getUniforms index-BPLznfiN.js:24661
+     19 (anonymous) ?probe=page.super-star-party.1:98
+     19 step index-BPLznfiN.js:56041
+     18 fetch :0
+     18 compose index-BPLznfiN.js:7095
+     18 WebGLShader index-BPLznfiN.js:23584
+     18 replaceLightNums index-BPLznfiN.js:23705
+     18 getBindingState index-BPLznfiN.js:20906
+     18 multiplyMatrices index-BPLznfiN.js:6659
+     17 SphereGeometry index-BPLznfiN.js:17994
+     16 CylinderGeometry index-BPLznfiN.js:14476
+     16 cloneUniforms index-BPLznfiN.js:11785
+     15 buildHelterSkelter boardLandmarks-BhuQfpiR.js:67
+     14 setFlipSided index-BPLznfiN.js:26108
+     14 (anonymous) index-BPLznfiN.js:44944
+     14 blocked boardScene-CHRUtf-y.js:1090
+     14 initGLContext index-BPLznfiN.js:29529
+     14 TubeGeometry index-BPLznfiN.js:18156
+own ms
+    912 proto.<computed> :17
+     87 (garbage collector) :0
+     79 setProgram index-BPLznfiN.js:30347
+     77 WebGLRenderer.renderBufferDirect index-BPLznfiN.js:29804
+     47 projectObject index-BPLznfiN.js:30091
+     42 upload index-BPLznfiN.js:23567
+     39 refreshUniformsCommon index-BPLznfiN.js:28403
+     34 confettiBurst index-BPLznfiN.js:41047
+     33 appendChild :0
+     32 D play-D-mBRdmT.js:1
+     29 beat ?probe=page.super-star-party.1:60
+     28 copyArray index-BPLznfiN.js:22941
+     28 updateMatrix index-BPLznfiN.js:8328
+     27 setValue index-BPLznfiN.js:23502
+     27 needsUpdate index-BPLznfiN.js:20947
+     27 markUniformsLightsNeedsUpdate index-BPLznfiN.js:30554
+     26 update index-BPLznfiN.js:19944
+     24 arraysEqual index-BPLznfiN.js:22934
+     24 setValueV3f index-BPLznfiN.js:22977
+     23 renderObject index-BPLznfiN.js:25593
+     22 flatten index-BPLznfiN.js:22916
+     22 setValue index-BPLznfiN.js:23559
+     22 setTexture2D index-BPLznfiN.js:26661
+     22 put boardScene-CHRUtf-y.js:308
+     20 setup index-BPLznfiN.js:20877
+     19 buildBoardScene boardScene-CHRUtf-y.js:5728
+     18 fetch :0
+     18 compose index-BPLznfiN.js:7095
+     18 replaceLightNums index-BPLznfiN.js:23705
+     18 multiplyMatrices index-BPLznfiN.js:6659
+     17 setValueM4 index-BPLznfiN.js:23043
+     16 update boardScene-CHRUtf-y.js:6291
+     16 cloneUniforms index-BPLznfiN.js:11785
+     14 (anonymous) index-BPLznfiN.js:44944
+     14 WebGLRenderer.render index-BPLznfiN.js:29996
+== base-names prof-base-names/5.cpuprofile
+inclusive ms
+own ms
