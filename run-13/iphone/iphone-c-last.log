@@ -1,0 +1,7 @@
+site on 4100, games on {"flag-catch":4101}, 6 pages to measure
+[1/6] page.flag-catch.1 ready 10193 worst 477 frozen 3285 blocks 412,64,154,161,85,60,389,69,61,80,297,136,190,477,87,399,164
+[2/6] play.flag-catch.1 ready 6739 worst 536 frozen 2429 blocks 100,185,61,107,102,63,73,138,76,128,109,536,506,183,62
+[3/6] page.flag-catch.2 ready 8940 worst 817 frozen 3153 blocks 430,73,170,68,152,98,68,84,75,63,92,158,577,817,64,84,80
+[4/6] play.flag-catch.2 ready 7346 worst 402 frozen 2375 blocks 220,67,67,166,122,132,80,145,60,210,339,82,402,182,101
+[5/6] page.flag-catch.3 ready 13924 worst 2935 frozen 6854 blocks 2935,67,587,62,87,298,61,73,63,111,92,61,82,83,174,60,349,782,320,288,219
+[6/6] play.flag-catch.3 ready 7006 worst 386 frozen 2162 blocks 64,182,62,86,65,153,77,117,210,386,163,233,87,187,90
