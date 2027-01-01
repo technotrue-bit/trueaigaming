@@ -1,0 +1,13 @@
+site on 4100, games on {"flag-catch":4101,"squishy-closet":4102,"super-star-party":4103}, 18 pages to measure
+[1/18] page.flag-catch.1 ready 44018 worst 4717 frozen 14453 blocks 182,153,113,423,74,312,68,64,64,75,121,65,164,112,67,3138,170,112,285,4717,201,142,103,387,111,103,118,150,70,75,83,68,65,144,98,82,63,128,911,122,80,670
+[2/18] play.flag-catch.1 ready 29149 worst 1566 frozen 9136 blocks 169,67,92,168,113,89,75,69,123,108,102,172,62,153,103,71,64,160,409,326,201,305,152,185,120,81,143,66,466,141,88,437,117,309,477,293,90,524,73,155,1566,86,162,114,90
+[3/18] page.squishy-closet.1 ready 10387 worst 1082 frozen 1718 blocks 107,67,1082,104,65,63,230
+[4/18] play.squishy-closet.1 ready 1757 worst 275 frozen 498 blocks 71,61,275,91
+[5/18] page.super-star-party.1 ready 9234 worst 334 frozen 679 blocks 159,65,334,121
+[6/18] play.super-star-party.1 ready 4838 worst 559 frozen 1824 blocks 77,165,187,72,86,85,67,85,101,66,60,75,63,76,559
+[7/18] page.flag-catch.2 ready 24660 worst 2927 frozen 7703 blocks 167,90,74,90,285,88,94,94,80,134,162,133,75,142,91,2927,81,101,65,104,194,221,183,139,264,85,206,93,107,62,169,820,83
+[8/18] play.flag-catch.2 ready 22114 worst 639 frozen 3784 blocks 81,97,221,88,126,90,71,60,81,203,142,224,80,88,74,81,68,436,415,228,639,117,74
+[9/18] page.squishy-closet.2 ready 3747 worst 158 frozen 629 blocks 82,153,158,113,123
+[10/18] play.squishy-closet.2 ready 2029 worst 210 frozen 641 blocks 83,136,210,113,99
+[11/18] page.super-star-party.2 ready 5545 worst 191 frozen 788 blocks 69,107,89,191,81,69,84,98
+[12/18] play.super-star-party.2 ready 4899 worst 168 frozen 882 blocks 166,168,95,61,123,66,64,65,74
