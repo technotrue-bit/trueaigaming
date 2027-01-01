@@ -10,7 +10,24 @@ permissions:
   contents: write
 
 jobs:
+  live:
+    if: ${{ contains(github.event.head_commit.message, '[live]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Open the live site's games
+        run: OUT=report node tools/freeze/live.mjs
+      - name: Keep the results
+        if: always()
+        run: bash tools/freeze/keep.sh live
+
   build:
+    if: ${{ !contains(github.event.head_commit.message, '[live]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
