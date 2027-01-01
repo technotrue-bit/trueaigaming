@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const REF = 'claude/smooth-loading';
+// The commits this preview holds; the build stops if a branch has moved on, so what was tried is what was measured.
+const AT = { 'flag-catch': '447057d', 'squishy-closet': '871085a', 'super-star-party': 'b685d7a' };
 const GAMES = { 'flag-catch': 'Flag-Catch', 'squishy-closet': 'Squishy-closet', 'super-star-party': 'super-star-party' };
 const host = process.env.VERCEL_URL;
 if (!host || process.env.VERCEL_ENV === 'production') throw new Error('Only for a preview on Vercel.');
@@ -17,6 +19,8 @@ const list = JSON.parse(readFileSync('public/games.json', 'utf8'));
 for (const [id, repo] of Object.entries(GAMES)) {
   const dir = mkdtempSync(join(tmpdir(), 'game-'));
   run(`git clone -q --depth 1 --branch ${REF} https://github.com/technotrue-bit/${repo} ${dir}`);
+  const at = execSync('git rev-parse HEAD', { cwd: dir, encoding: 'utf8' }).trim();
+  if (!at.startsWith(AT[id])) throw new Error(`${id} is at ${at}, not ${AT[id]}.`);
   run('npm ci --no-audit --no-fund --include=dev', dir);
   run('npx vite build', dir);
   cpSync(join(dir, 'dist'), `public/preview-games/${id}`, { recursive: true });
