@@ -1,0 +1,10 @@
+a-fix aurora tap Play!
+a-fix ssp tap PLAY
+a-fix flag tap PLAY
+a-fix flag tap nothing
+a-fix scroll up the page {"y":285,"locked":false,"open":false}
+a-fix and back {"y":0,"locked":false,"open":false}
+a-fix swipe the card {"y":0,"locked":true,"open":true}
+a-fix drag down the strip: the page holds still true {"y":0,"locked":true,"open":true}
+a-fix swipe the strip back {"y":0,"locked":false,"open":false}
+a-fix scrolls again {"y":285,"locked":false,"open":false}

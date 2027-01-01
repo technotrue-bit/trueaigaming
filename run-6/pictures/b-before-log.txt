@@ -1,0 +1,10 @@
+b-before ssp tap PLAY
+b-before aurora tap Play!
+b-before scroll up the page {"y":285,"locked":false,"open":false}
+b-before and back {"y":0,"locked":false,"open":false}
+b-before flag tap PLAY
+b-before flag tap nothing
+b-before swipe the card {"y":0,"locked":true,"open":true}
+b-before drag down the strip: the page holds still true {"y":0,"locked":true,"open":true}
+b-before swipe the strip back {"y":0,"locked":false,"open":false}
+b-before scrolls again {"y":285,"locked":false,"open":false}
