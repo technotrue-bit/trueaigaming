@@ -1,0 +1,11 @@
+joined ssp tap PLAY
+joined aurora tap Play!
+joined flag tap PLAY
+joined flag tap nothing
+joined match {"t":1.4499999999999997}
+joined scroll up the page {"y":298,"locked":false,"open":false}
+joined and back {"y":0,"locked":false,"open":false}
+joined swipe the card {"y":0,"locked":true,"open":true}
+joined drag down the strip: the page holds still true {"y":0,"locked":true,"open":true}
+joined swipe the strip back {"y":0,"locked":false,"open":false}
+joined scrolls again {"y":285,"locked":false,"open":false}
