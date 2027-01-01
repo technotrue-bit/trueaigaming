@@ -107,6 +107,14 @@ function wireLivePreview(): void {
   let docked = false;
   /** The game is out of its picture: on the whole screen, or being swiped (or settling) between there and the card. */
   let lifted = false;
+  /* While the game is out of its picture the page holds still: a drag is the swipe's, never a scroll (older iPhones
+     scroll under overflow: hidden). Drags inside the game go to the game's own page and never reach here. Heard on the
+     whole page only while the game is out. */
+  const holdPage = (e: TouchEvent): void => {
+    if (lifted && !playing && e.cancelable) e.preventDefault();
+  };
+  /** Follow a swipe that starts on this part of the page (wireSwipe). */
+  let hearMoves: ((part: HTMLElement) => void) | null = null;
   /** Play the game in the card as soon as the play page in the frame says it's listening. */
   let goWhenReady = false;
   /* The history entry for the game on the whole screen, so the phone's own Back puts it back in its card. It waits for
@@ -312,6 +320,7 @@ function wireLivePreview(): void {
     live.addEventListener('click', () => {
       if (!playing && !lifted && ready) enter();
     });
+    hearMoves?.(live);
     placeOnPicture();
     syncShown();
     body.append(live);
@@ -485,6 +494,7 @@ function wireLivePreview(): void {
     }
     if (!lifted) return;
     lifted = false;
+    document.removeEventListener('touchmove', holdPage);
     geo = null;
     dock.hidden = true;
     live?.classList.remove('is-docked');
@@ -505,6 +515,7 @@ function wireLivePreview(): void {
     if (!live) create();
     if (!live || !frame) return false;
     lifted = true;
+    document.addEventListener('touchmove', holdPage, { passive: false });
     clearTimeout(idleTimer);
     dock.style.opacity = '0';
     dock.hidden = false;
@@ -833,32 +844,32 @@ function wireLivePreview(): void {
       return true;
     }
 
-    document.addEventListener(
-      'touchmove',
-      (e) => {
-        const f = finger;
-        if (f && e.touches.length === 1) {
-          const { clientX: x, clientY: y } = e.touches[0];
-          speed.add(x, e.timeStamp);
-          const dx = x - f.x0;
-          const dy = y - f.y0;
-          if (!f.axis && Math.hypot(dx, dy) > 10) {
-            f.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
-            if (f.axis === 'x' && !begin(f, x, dx)) finger = null;
-            else if (f.axis === 'y') {
-              // A scroll, not a swipe: whatever the finger caught carries on.
-              if (f.caught) settle(f.caught.to, 0);
-              finger = null;
-            }
+    /* Moves are heard only where a swipe can start: the card, the game and the strip. A listener that may stop a scroll
+       makes the phone ask the page before every scroll that starts under it, and while a game is loading the page can be
+       slow to answer. So nothing like it sits on the whole page, and a scroll that starts anywhere else never waits. */
+    const onMove = (e: TouchEvent): void => {
+      const f = finger;
+      if (f && e.touches.length === 1) {
+        const { clientX: x, clientY: y } = e.touches[0];
+        speed.add(x, e.timeStamp);
+        const dx = x - f.x0;
+        const dy = y - f.y0;
+        if (!f.axis && Math.hypot(dx, dy) > 10) {
+          f.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+          if (f.axis === 'x' && !begin(f, x, dx)) finger = null;
+          else if (f.axis === 'y') {
+            // A scroll, not a swipe: whatever the finger caught carries on.
+            if (f.caught) settle(f.caught.to, 0);
+            finger = null;
           }
-          if (finger && f.axis === 'x' && geo) renderPop(Math.min(1, Math.max(0, f.from + (f.way * (x - f.at)) / geo.span)));
         }
-        // While the game is out of its picture the page holds still: a drag is the swipe's, never a scroll (older
-        // iPhones scroll under overflow: hidden). Drags inside the game go to the game's own page and never reach here.
-        if (lifted && !playing && e.cancelable) e.preventDefault();
-      },
-      { passive: false },
-    );
+        if (finger && f.axis === 'x' && geo) renderPop(Math.min(1, Math.max(0, f.from + (f.way * (x - f.at)) / geo.span)));
+      }
+      holdPage(e);
+    };
+    hearMoves = (part) => part.addEventListener('touchmove', onMove, { passive: false });
+    hearMoves(card!);
+    hearMoves(dock);
 
     document.addEventListener(
       'touchend',
