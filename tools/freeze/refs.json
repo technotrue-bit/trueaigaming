@@ -1,8 +1,20 @@
 {
- "joined": {
+ "a-joined": {
   "trueaigaming": "83b3167",
-  "Flag-Catch": "0f657ae",
   "Squishy-closet": "d373f97",
-  "super-star-party": "e088995"
+  "super-star-party": "e088995",
+  "Flag-Catch": "0f657ae"
+ },
+ "b-live": {
+  "trueaigaming": "83b3167",
+  "Squishy-closet": "d373f97",
+  "super-star-party": "e088995",
+  "Flag-Catch": "1643184"
+ },
+ "c-last": {
+  "trueaigaming": "83b3167",
+  "Squishy-closet": "d373f97",
+  "super-star-party": "e088995",
+  "Flag-Catch": "b5c3496"
  }
 }
