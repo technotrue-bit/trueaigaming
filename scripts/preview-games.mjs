@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 const REF = 'claude/smooth-loading';
 // The commits this preview holds; the build stops if a branch has moved on, so what was tried is what was measured.
-const AT = { 'flag-catch': '447057d', 'squishy-closet': '871085a', 'super-star-party': 'b685d7a' };
+const AT = { 'flag-catch': 'f93833b', 'squishy-closet': '871085a', 'super-star-party': '55e14c9' };
 const GAMES = { 'flag-catch': 'Flag-Catch', 'squishy-closet': 'Squishy-closet', 'super-star-party': 'super-star-party' };
 const host = process.env.VERCEL_URL;
 if (!host || process.env.VERCEL_ENV === 'production') throw new Error('Only for a preview on Vercel.');
