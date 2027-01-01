@@ -68,7 +68,7 @@ function serve(root, { site, id }) {
       text = text.replace(/\.protocol\s*===\s*(["'`])https:\1/g, '.protocol').replace(/\.startsWith\((["'`])https:\/\/\1\)/g, '.startsWith("http")');
       text = text.replace(/https:\/\/www\.googletagmanager\.com/g, '/__none');
     } else text = text.replace(/https:\/\/www\.googletagmanager\.com/g, '/__none');
-    if (type === 'text/html') text = text.replace(/<head>/i, () => `<head><script>${probe().replace('__ROLE__', site ? 'site' : 'game')}</script>`);
+    if (type === 'text/html') text = text.replace(/<head>/i, () => `<head><script>${probe().replace('__ROLE__', site ? 'site' : 'game').replace('__CHANNEL__', process.env.CHANNEL ?? '')}</script>`);
     send(res, 200, type, text);
   };
 }

@@ -6,6 +6,31 @@
   var role = '__ROLE__';
   if (role === 'game') {
     var gl = {};
+    // How long a turn for the page (a timer of nothing) really takes here; and, to compare, turns by message instead.
+    var turns = (gl.turns = [0, 0, 0]);
+    var byMessage = '__CHANNEL__' === '1';
+    var timer = window.setTimeout;
+    var port = new MessageChannel();
+    var waiting = [];
+    port.port1.onmessage = function () {
+      var f = waiting.shift();
+      if (f) f();
+    };
+    window.setTimeout = function (f, ms) {
+      if (ms || typeof f !== 'function' || arguments.length > 2) return timer.apply(window, arguments);
+      var t = performance.now();
+      var go = function () {
+        var dt = performance.now() - t;
+        turns[0]++;
+        turns[1] += dt;
+        if (dt > turns[2]) turns[2] = dt;
+        f();
+      };
+      if (!byMessage) return timer.call(window, go, 0);
+      waiting.push(go);
+      port.port2.postMessage(0);
+      return 0;
+    };
     var wrap = function (proto) {
       if (!proto) return;
       Object.getOwnPropertyNames(proto).forEach(function (k) {

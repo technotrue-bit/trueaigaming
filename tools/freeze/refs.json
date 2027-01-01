@@ -1,14 +1,14 @@
 {
-  "a-fix": {
+  "a-timer": {
     "trueaigaming": "claude/smooth-loading",
     "Flag-Catch": "claude/smooth-loading",
     "Squishy-closet": "claude/smooth-loading",
     "super-star-party": "claude/smooth-loading"
   },
-  "b-before": {
-    "trueaigaming": "main",
-    "Flag-Catch": "main",
-    "Squishy-closet": "main",
-    "super-star-party": "main"
+  "b-channel": {
+    "trueaigaming": "claude/smooth-loading",
+    "Flag-Catch": "claude/smooth-loading",
+    "Squishy-closet": "claude/smooth-loading",
+    "super-star-party": "claude/smooth-loading"
   }
 }
