@@ -109,3 +109,32 @@ jobs:
       - name: Keep the results
         if: always()
         run: bash tools/freeze/keep.sh chromium
+
+  pictures:
+    needs: build
+    if: ${{ contains(github.event.head_commit.message, '[pictures]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with: { name: builds }
+      - name: Pictures of each game and the card, before and after
+        run: |
+          tar xzf builds.tgz
+          mkdir -p report
+          for SET in $(ls out | grep -v -- '-names$'); do
+            D="$PWD/out/$SET"
+            SITE="$D/trueaigaming" OUT="/tmp/x.json" RUNS=1 GAMES="{\"flag-catch\":\"$D/Flag-Catch\",\"squishy-closet\":\"$D/Squishy-closet\",\"super-star-party\":\"$D/super-star-party\"}" node tools/freeze/server.mjs > /dev/null 2>&1 &
+            PID=$!
+            sleep 2
+            SET=$SET OUT=report node tools/freeze/pics.mjs || true
+            kill $PID || true
+          done
+      - name: Keep the results
+        if: always()
+        run: bash tools/freeze/keep.sh pictures
