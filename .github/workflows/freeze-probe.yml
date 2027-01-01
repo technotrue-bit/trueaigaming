@@ -64,7 +64,7 @@ jobs:
           sysctl -n machdep.cpu.brand_string hw.ncpu
           for SET in $(ls out | grep -v -- '-names$'); do
             D="$PWD/out/$SET"
-            SITE="$D/trueaigaming" CHANNEL=$([[ $SET == *channel* ]] && echo 1 || true) OUT="report/iphone-$SET.json" RUNS=2 GAMES="{\"flag-catch\":\"$D/Flag-Catch\",\"squishy-closet\":\"$D/Squishy-closet\",\"super-star-party\":\"$D/super-star-party\"}" node tools/freeze/server.mjs > "report/iphone-$SET.log" 2>&1 &
+            SITE="$D/trueaigaming" CHANNEL=$([[ $SET == *channel* ]] && echo 1 || true) OUT="report/iphone-$SET.json" RUNS=4 GAMES="{\"flag-catch\":\"$D/Flag-Catch\",\"squishy-closet\":\"$D/Squishy-closet\",\"super-star-party\":\"$D/super-star-party\"}" node tools/freeze/server.mjs > "report/iphone-$SET.log" 2>&1 &
             PID=$!
             sleep 2
             bash tools/freeze/ios.sh "report/iphone-$SET-pics" || true
