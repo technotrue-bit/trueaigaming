@@ -32,7 +32,14 @@ const jobs = {
     await page.waitForFunction(() => /out/.test(document.getElementById('fc-loading')?.className ?? 'out'), null, { timeout: 200000 });
     await wait(3000); await shot(page, 'flag-1title');
     say(SET, 'flag tap', await tap(page, '^play')); await wait(12000); await shot(page, 'flag-2pick');
-    say(SET, 'flag tap', await tap(page, '^(play|go)')); await wait(25000); await shot(page, 'flag-3match');
+    say(SET, 'flag tap', await tap(page, 'capture')); await wait(9000); await shot(page, 'flag-3next');
+  },
+  async match() {
+    const page = await open('flag match', 'http://localhost:4101/index.html?seed=3&unlock=all&animal=lion&autostart=1', { width: 760, height: 390 });
+    await page.waitForFunction(() => document.querySelector('#fc-loading.out'), null, { timeout: 200000 });
+    await wait(4000); await shot(page, 'match-1start');
+    await page.keyboard.down('w'); await wait(9000); await shot(page, 'match-2drive'); await page.keyboard.up('w');
+    say(SET, 'match', JSON.stringify(await page.evaluate(() => ({ phase: window.__FC__?.phase?.(), t: window.__FC__?.match?.time ?? window.__FC__?.match?.t ?? null }))));
   },
   async ssp() {
     const page = await open('super-star-party', 'http://localhost:4103/index.html', { width: 390, height: 760 });
