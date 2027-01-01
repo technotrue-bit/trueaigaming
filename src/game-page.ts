@@ -5,6 +5,7 @@ import './game-page.css';
 import { attachFeedback } from './feedback';
 import { bootPage } from './shared/page-boot.mjs';
 import { createDockEntry } from './shared/dock-entry.mjs';
+import { framesRunApart } from './shared/frame-process.mjs';
 import { createVelocity, frames, settleTarget, spring } from './shared/swipe-motion.mjs';
 
 /**
@@ -61,7 +62,8 @@ function wireMenus(): void {
  * the play page's, so a refresh or a shared link still lands in the game, and Back (the browser's or the game's back
  * button) closes it down onto the picture again.
  *
- * Left off, so the picture stays and Play simply opens the play page as before, for games hosted elsewhere, when the
+ * Left off, so the picture stays and Play simply opens the play page as before, for games hosted elsewhere, in browsers
+ * where a loading game can freeze the page around it (phones, tablets and Safari: shared/frame-process.mjs), when the
  * visitor asked for less motion or to save data, on a slow connection, and on devices that report under 4 GB of
  * memory. After a few minutes without Play the game is unloaded and the picture comes back, so a page left open
  * doesn't keep a phone busy.
@@ -82,6 +84,8 @@ const POP_OPEN = { response: 0.4, damping: 1 };
 const POP_CLOSE = { response: 0.36, damping: 0.8 };
 
 function canRunLivePreview(): boolean {
+  // A starting game must never freeze the page someone is reading. There it loads only once they ask to play.
+  if (!framesRunApart(navigator)) return false;
   const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
   if (nav.connection?.saveData) return false;
   if (/^(slow-2g|2g|3g)$/.test(nav.connection?.effectiveType ?? '')) return false;
@@ -294,8 +298,30 @@ function wireLivePreview(): void {
     doneLoading(false);
   }
 
+  /**
+   * The box the game plays in, over the first big picture. Until the game is loaded into it (load), it shows that same
+   * picture, so the card can be swiped without starting the game.
+   */
   function create(): void {
     if (live) return;
+    live = document.createElement('div');
+    live.className = 'gp-live';
+    live.setAttribute('aria-hidden', 'true');
+    const picture = firstSlide!.querySelector('img');
+    if (picture) live.style.backgroundImage = `url("${picture.currentSrc || picture.src}")`;
+    // A tap on the game in the picture plays it, like the Play button.
+    live.addEventListener('click', () => {
+      if (!playing && !lifted && ready) enter();
+    });
+    placeOnPicture();
+    syncShown();
+    body.append(live);
+  }
+
+  /** Load the game into its box. From here on a browser that shares one process may hold the page until it's up. */
+  function load(): void {
+    create();
+    if (!live || frame) return;
     frame = document.createElement('iframe');
     frame.src = previewUrl.pathname + previewUrl.search;
     frame.title = `${document.querySelector('.gp-title')?.textContent ?? 'Game'} preview`;
@@ -304,17 +330,7 @@ function wireLivePreview(): void {
     frame.setAttribute('allowfullscreen', '');
     frame.tabIndex = -1;
     frame.inert = true;
-    live = document.createElement('div');
-    live.className = 'gp-live';
-    live.setAttribute('aria-hidden', 'true');
     live.append(frame);
-    // A tap on the game in the picture plays it, like the Play button.
-    live.addEventListener('click', () => {
-      if (!playing && !lifted && ready) enter();
-    });
-    placeOnPicture();
-    syncShown();
-    body.append(live);
     showLoading();
     idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
   }
@@ -493,17 +509,20 @@ function wireLivePreview(): void {
     // DS mode is given back once the game is back in its picture, so it doesn't change its layout while it shrinks.
     sendDs(false, false);
     send('tag:stop');
-    if (!playing) idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
+    // Swiped back before the game was asked for, or while it was still loading where that can freeze the page: let it go.
+    if (!frame || (!auto && !live?.classList.contains('is-shown'))) drop();
+    else if (!playing) idleTimer = window.setTimeout(drop, LIVE_IDLE_MS);
   }
 
   /**
    * Take the game out of its picture to move it: it is laid out on the whole screen at once (the page held still under
-   * it) and drawn back down onto the picture, so nothing shows yet. Loads the game first if it isn't loaded.
+   * it) and drawn back down onto the picture, so nothing shows yet. A game that isn't loaded yet starts loading only once
+   * the swipe is let go onto the whole screen (commitDock), so it can't stall the swipe or start from one that turns back.
    */
   function lift(): boolean {
     if (lifted) return true;
     if (!live) create();
-    if (!live || !frame) return false;
+    if (!live) return false;
     lifted = true;
     clearTimeout(idleTimer);
     dock.style.opacity = '0';
@@ -521,6 +540,7 @@ function wireLivePreview(): void {
   function commitDock(push: boolean): void {
     if (docked) return;
     docked = true;
+    load();
     clearTimeout(idleTimer);
     dock.classList.add('is-open');
     card!.classList.add('is-docked');
@@ -753,7 +773,7 @@ function wireLivePreview(): void {
     if (!auto) return;
     clearTimeout(startTimer);
     startTimer = window.setTimeout(() => {
-      if (document.visibilityState === 'visible') idle(create);
+      if (document.visibilityState === 'visible') idle(load);
     }, LIVE_SETTLE_MS);
   };
   if (document.readyState === 'complete') startSoon();
