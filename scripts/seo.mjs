@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, openSync, readSync, closeSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isBlobThumbnailUrl } from '../src/shared/submission-rules.mjs';
+import { isSteamUrl } from '../src/shared/steam-url.mjs';
 import { CARD_SIZES, gtagHtml } from './perf.mjs';
 import { cardsHtml, controlsHtml, howToPlayHtml, loadDetails, mediaHtml, updatesHtml } from './game-details.mjs';
 
@@ -49,6 +50,10 @@ export const PAGES_DIR = join(ROOT, 'games');
  * @property {boolean} [deviceCopy] The play page keeps a copy of the game's save on the device. Same rule as src/games.ts.
  * @property {boolean} [online] The game has live online matches and gets a match ticket. Same rule as src/games.ts.
  * @property {boolean} [daily] The game has a daily challenge of its own. Same rule as src/games.ts.
+ * @property {number} [priceCents] Price in US cents when the game is sold on the site (src/paywall.ts). Kept only when
+ *   the build sets VITE_PAYWALL_ENABLED to 'true', so with the switch off every page and dist/games.json read as free.
+ * @property {string} [steamUrl] The game's Steam store page. The game is sold on Steam, so here it plays as a free demo
+ *   with a Steam button (src/steam.ts), and is never sold on the site. Same rule as src/games.ts.
  */
 
 // ---------- Escaping ----------
@@ -196,6 +201,16 @@ export function loadGames(file = join(ROOT, 'public/games.json')) {
       deviceCopy: r.deviceCopy === true && r.external !== true ? true : undefined,
       online: r.online === true && r.external !== true ? true : undefined,
       daily: r.daily === true ? true : undefined,
+      priceCents:
+        process.env.VITE_PAYWALL_ENABLED === 'true' &&
+        r.external !== true &&
+        !isSteamUrl(r.steamUrl) &&
+        Number.isInteger(r.priceCents) &&
+        Number(r.priceCents) >= 50 &&
+        Number(r.priceCents) <= 9999
+          ? Number(r.priceCents)
+          : undefined,
+      steamUrl: r.external !== true && isSteamUrl(r.steamUrl) ? new URL(r.steamUrl).href : undefined,
     });
   }
   return games;
@@ -301,10 +316,36 @@ const playAttrs = (g) => (g.external ? `href="${esc(g.playUrl)}" target="_blank"
 /** Cover link label: the cover opens the game's page, with its screenshots and how to play. Same text as home.ts card(). @param {Game} g */
 const coverLabel = (g) => `See ${esc(g.name)}: screenshots, how to play and more`;
 
+/**
+ * A paid game shows grayed out with Buy now until the visitor owns it (src/paywall.ts showLocked() writes the same).
+ * @param {Game} g
+ */
+function lockBadge(g) {
+  return g.priceCents ? `<span class="lock-badge"><span aria-hidden="true">🔒 </span>${buyText(g.priceCents)}</span>` : '';
+}
+
+/** A Steam game plays here as a free demo: its picture's badge and its Steam button (src/steam.ts writes the same). @param {Game} g */
+const demoBadge = (g) => (g.steamUrl ? '<span class="demo-badge">Free demo</span>' : '');
+/** @param {Game} g @param {string} [size] */
+const steamButton = (g, size = '') =>
+  g.steamUrl ? `<a class="btn btn-steam${size}" href="${esc(g.steamUrl)}" target="_blank" rel="noopener">Get it on Steam</a>` : '';
+/** Play's label: Play demo for a Steam game. @param {Game} g @param {string} open */
+const playLabel = (g, open) => (g.steamUrl ? open.replace('Play now', 'Play demo') : open);
+
+/** @param {number} cents */
+function buyText(cents) {
+  return `Buy now · $${(cents / 100).toFixed(2)}`;
+}
+
+/** A button's label, with the Buy now label beside it for a paid game. @param {Game} g @param {string} open */
+function lockLabel(g, open) {
+  return g.priceCents ? `<span class="when-open">${open}</span><span class="when-locked">${buyText(g.priceCents)}</span>` : open;
+}
+
 /** Same markup and classes as card() in src/home.ts. @param {Game} g @param {number} index */
 export function cardHtml(g, index) {
   // One Play button. The play page's own controls can still open a hosted game in a new tab.
-  const actions = [`<a class="btn btn-primary btn-play" ${playAttrs(g)}>Play now</a>`];
+  const actions = [`<a class="btn btn-primary btn-play" ${playAttrs(g)}>${lockLabel(g, playLabel(g, 'Play now'))}</a>${steamButton(g)}`];
   const players = playersText(g);
   const chips = [players ? `<li>${esc(players)}</li>` : '', g.daily ? '<li class="fact-daily">★ Daily challenge</li>' : ''].join('');
   const facts = chips ? `<ul class="card-facts">${chips}</ul>` : '';
@@ -314,9 +355,9 @@ export function cardHtml(g, index) {
     ? `<button class="card-info" type="button" aria-expanded="false" aria-controls="how-${id}" aria-label="How ${esc(g.name)} was made"><span aria-hidden="true">i</span></button>`
     : '';
   const how = g.howItWasMade ? `<div class="card-how" id="how-${id}" hidden><p>${esc(g.howItWasMade)}</p></div>` : '';
-  return `<li class="card" data-game="${id}">
+  return `<li class="card${g.priceCents ? ' is-locked" data-lock="' : ''}"${g.steamUrl ? ' data-demo=""' : ''} data-game="${id}">
           <a class="card-cover" href="${esc(gamePath(g))}" aria-label="${coverLabel(g)}">
-            ${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="1280" height="720" decoding="async" ${cardImgPriority(index)}`, { cards: true })}<span class="${statusClass(g.status)}">${esc(g.status)}</span>
+            ${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="1280" height="720" decoding="async" ${cardImgPriority(index)}`, { cards: true })}<span class="${statusClass(g.status)}">${esc(g.status)}</span>${lockBadge(g)}${demoBadge(g)}
           </a>
           <div class="card-body">
             <div class="card-head">
@@ -412,7 +453,8 @@ export function aboutHtml(g, extra = '') {
 function factChips(g) {
   return [
     playersText(g),
-    'Free',
+    g.priceCents ? `$${(g.priceCents / 100).toFixed(2)} to unlock` : g.steamUrl ? 'Free demo' : 'Free',
+    g.steamUrl ? 'Full game on Steam' : '',
     'Runs in your browser',
     g.online ? 'Online with friends' : '',
     g.daily ? '★ Daily challenge' : '',
@@ -428,7 +470,9 @@ function factChips(g) {
  */
 export function gamePageHtml(g, details = loadDetails(g.id, g.name)) {
   const source = g.repo ? `\n            <a class="btn btn-link" href="${esc(g.repo)}" target="_blank" rel="noopener">Source</a>` : '';
-  const newTab = g.external ? '' : `\n            <a class="btn btn-link" href="${esc(g.playUrl)}" target="_blank" rel="noopener">Open in a new tab ↗</a>`;
+  // A paid game keeps its own address off the page: it opens only through the play page's lock (src/paywall.ts).
+  // A Steam game's own address would open the full game, so its page plays the demo only through the play page.
+  const newTab = g.external || g.priceCents || g.steamUrl ? '' : `\n            <a class="btn btn-link" href="${esc(g.playUrl)}" target="_blank" rel="noopener">Open in a new tab ↗</a>`;
 
   // Gallery: the thumbnail is always slide 0; the content file adds screenshots, GIFs and gameplay video.
   const media = mediaHtml(details?.media ?? []);
@@ -509,10 +553,10 @@ export function gamePageHtml(g, details = loadDetails(g.id, g.name)) {
     </header>
     <main id="game" class="wrap gp-main">
       <a class="gp-back" href="/">← Back to all games</a>
-      <article class="gp-game">
+      <article class="gp-game${g.priceCents ? ' is-locked" data-lock="' : ''}"${g.steamUrl ? ' data-demo=""' : ''} data-game="${esc(g.id)}">
         <div class="gp-media">
           <div class="gp-stage">
-            <figure class="gp-slide" id="gp-slide-0">${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="${g.thumbSize.width}" height="${g.thumbSize.height}" decoding="async" fetchpriority="high"`)}</figure>
+            <figure class="gp-slide" id="gp-slide-0">${thumbHtml(g, `alt="${esc(g.name)} screenshot" width="${g.thumbSize.width}" height="${g.thumbSize.height}" decoding="async" fetchpriority="high"`)}${lockBadge(g)}${demoBadge(g)}</figure>
             ${media.slides.join('\n            ')}
             <span class="${statusClass(g.status)}">${esc(g.status)}</span>
           </div>${strip}
@@ -522,7 +566,7 @@ export function gamePageHtml(g, details = loadDetails(g.id, g.name)) {
           <p class="gp-by">By ${esc(g.author)}</p>
           <p class="gp-desc">${esc(g.description)}</p>
           <div class="gp-actions">
-            <a class="btn btn-primary btn-lg gp-play" ${playAttrs(g)}><span aria-hidden="true">▶</span> Play now</a>
+            <a class="btn btn-primary btn-lg gp-play" ${playAttrs(g)}${g.priceCents ? ' data-paid=""' : ''}>${lockLabel(g, playLabel(g, '<span aria-hidden="true">▶</span> Play now'))}</a>${steamButton(g, ' btn-lg')}
           </div>
           <div class="gp-links">${newTab}${source}
           </div>

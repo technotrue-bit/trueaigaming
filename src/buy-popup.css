@@ -1,0 +1,177 @@
+/* The pop-up a locked game opens on the home page (src/buy-popup.ts): screenshots, facts, the price and how to pay. */
+.buy-pop {
+  width: min(34rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0;
+  overflow: hidden;
+  color: var(--muted);
+  background: var(--bg-2);
+  border: 1px solid rgb(255 43 214 / 0.45);
+  border-radius: var(--radius);
+  box-shadow: 0 0 50px rgb(255 43 214 / 0.35);
+}
+.buy-pop::backdrop {
+  background: rgb(5 0 18 / 0.75);
+  backdrop-filter: blur(3px);
+}
+html:has(.buy-pop[open]) {
+  overflow: hidden;
+}
+/* The content scrolls inside the box, so the close button (placed against the box itself) stays in view. */
+.buy-pop-inner {
+  max-height: calc(100dvh - 1.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.buy-pop-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--text);
+  cursor: pointer;
+  background: rgb(11 2 33 / 0.8);
+  border: 1px solid rgb(244 236 255 / 0.3);
+  border-radius: 50%;
+}
+
+.buy-pop-gallery {
+  position: relative;
+}
+.buy-pop-shots {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  background: #000;
+}
+.buy-pop-shots::-webkit-scrollbar {
+  display: none;
+}
+.buy-pop-shot {
+  position: relative;
+  flex: 0 0 100%;
+  margin: 0;
+  scroll-snap-align: start;
+  aspect-ratio: 16 / 9;
+}
+.buy-pop-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.buy-pop-shot figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 1.25rem 0.75rem 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.8));
+}
+.buy-pop-arrow {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--text);
+  cursor: pointer;
+  background: rgb(11 2 33 / 0.7);
+  border: 1px solid rgb(244 236 255 / 0.3);
+  border-radius: 50%;
+  transform: translateY(-50%);
+}
+.buy-pop-prev {
+  left: 0.5rem;
+}
+.buy-pop-next {
+  right: 0.5rem;
+}
+
+.buy-pop-body {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem 1.25rem 1.25rem;
+}
+.buy-pop-body p,
+.buy-pop-body h2,
+.buy-pop-body h3 {
+  margin: 0;
+}
+.buy-pop-body h2 {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--text);
+}
+.buy-pop-body h3 {
+  margin-top: 0.25rem;
+  font-size: 1rem;
+  color: var(--text);
+}
+.buy-pop-by {
+  font-size: 0.85rem;
+}
+.buy-pop-by:empty,
+.buy-pop-facts:empty,
+.buy-pop-status:empty {
+  display: none;
+}
+.buy-pop-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.buy-pop-facts li {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--cyan);
+  border: 1px solid rgb(41 243 255 / 0.5);
+  border-radius: 999px;
+}
+.buy-pop-price {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  padding: 0.6rem 0.8rem;
+  background: rgb(255 230 0 / 0.08);
+  border: 1px solid rgb(255 230 0 / 0.35);
+  border-radius: 12px;
+}
+.buy-pop-price strong {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  color: var(--yellow);
+}
+.buy-pop-price span {
+  font-size: 0.9rem;
+}
+.buy-pop-how,
+.buy-pop-status {
+  font-size: 0.9rem;
+}
+.buy-pop-actions {
+  display: grid;
+}
+.buy-pop-actions:empty {
+  display: none;
+}
+.buy-pop-more {
+  justify-self: center;
+}

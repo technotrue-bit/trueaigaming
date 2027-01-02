@@ -31,13 +31,17 @@ const EXPECTED_CSP = [
   "object-src 'none'",
 ].join('; ');
 
-/** The CSP header value. */
+/** The site-wide CSP header value. The only other one is for a bought game's copy under /g/ (src/offline.ts). */
 function csp() {
   const config = JSON.parse(read('vercel.json'));
-  const all = config.headers.flatMap((/** @type {{ headers: { key: string, value: string }[] }} */ h) => h.headers);
-  const found = all.filter((h) => h.key === 'Content-Security-Policy');
-  assert.equal(found.length, 1);
-  return found[0].value;
+  /** @type {{ source: string, headers: { key: string, value: string }[] }[]} */
+  const rules = config.headers;
+  const found = rules.filter((r) => r.headers.some((h) => h.key === 'Content-Security-Policy'));
+  assert.deepEqual(
+    found.map((r) => r.source),
+    ['/(.*)', '/g/(.*)'],
+  );
+  return found[0].headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
 }
 const directive = (/** @type {string} */ name) => csp().split('; ').find((d) => d.startsWith(`${name} `))?.slice(name.length + 1);
 

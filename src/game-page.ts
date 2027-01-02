@@ -4,6 +4,8 @@ import './style.css';
 import './game-page.css';
 import { attachFeedback } from './feedback';
 import { bootPage } from './shared/page-boot.mjs';
+import { DEMO_GAME, demoHref, openOwned, paywallDemo, showLocked } from './paywall';
+import { showDemo, steamLink } from './steam';
 import { createDockEntry } from './shared/dock-entry.mjs';
 import { createVelocity, frames, settleTarget, spring } from './shared/swipe-motion.mjs';
 
@@ -89,6 +91,42 @@ function canRunLivePreview(): boolean {
   return !matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/**
+ * A paid game's page shows it grayed out with Buy now, and as normal once the visitor owns it. The built page carries
+ * the lock when the paywall is on; a preview's test view (?paywall=demo or owned) adds it here for Flag Pop.
+ */
+function wireLock(): void {
+  const card = document.querySelector<HTMLElement>('.gp-game');
+  const play = document.querySelector<HTMLAnchorElement>('a.gp-play');
+  if (!card || !play) return;
+  // Preview test view of a Steam game: a free demo with a Steam button (built pages for Steam games already show it).
+  const steam = steamLink({ id: card.dataset.game ?? '' });
+  if (steam && !card.hasAttribute('data-demo')) {
+    play.href = demoHref(play.getAttribute('href') ?? '/');
+    showDemo(card, document.getElementById('gp-slide-0'), play, steam);
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('.gp-links a[target="_blank"]')) {
+      if (link.textContent?.includes('new tab')) link.remove();
+    }
+    // The facts read as the built page's do: Free demo, and the full game on Steam.
+    const free = [...document.querySelectorAll<HTMLLIElement>('.gp-facts li')].find((li) => li.textContent === 'Free');
+    if (free) {
+      free.textContent = 'Free demo';
+      const steamFact = document.createElement('li');
+      steamFact.textContent = 'Full game on Steam';
+      free.after(steamFact);
+    }
+  }
+  if (!steam && paywallDemo() && card.dataset.game === DEMO_GAME && !card.hasAttribute('data-lock')) {
+    play.setAttribute('data-paid', '');
+    play.href = demoHref(play.getAttribute('href') ?? '/');
+    showLocked(card, document.getElementById('gp-slide-0'), [play], 499);
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('.gp-links a[target="_blank"]')) {
+      if (link.textContent?.includes('new tab')) link.remove();
+    }
+  }
+  void openOwned();
+}
+
 function wireLivePreview(): void {
   const play = document.querySelector<HTMLAnchorElement>('a.gp-play');
   const stage = document.querySelector<HTMLElement>('.gp-stage');
@@ -96,6 +134,8 @@ function wireLivePreview(): void {
   const href = play?.getAttribute('href') ?? '';
   const card = document.querySelector<HTMLElement>('.gp-game');
   if (!play || !stage || !firstSlide || !card || !href.startsWith('/play.html?')) return;
+  // A paid game opens only on the play page, behind its lock (src/paywall.ts): no game in the picture.
+  if (play.hasAttribute('data-paid')) return;
   /** Load the game in the picture by itself. Off, the game still loads when the visitor swipes the card to play in it. */
   const auto = canRunLivePreview();
   const body = document.body;
@@ -965,6 +1005,7 @@ bootPage({
       }),
     () => trackShares(() => document.body.dataset.game),
     wireMenus,
+    wireLock,
     wireLivePreview,
   ],
   setup: wireGallery,
