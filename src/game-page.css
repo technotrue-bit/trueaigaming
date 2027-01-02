@@ -597,7 +597,7 @@ summary.gp-menu-head:hover h4 {
   height: var(--h, 0);
   overflow: hidden;
   border-radius: var(--r, 0);
-  background: #000;
+  background: #000 center / cover no-repeat;
   cursor: pointer;
   opacity: 0;
   visibility: hidden;
